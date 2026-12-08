@@ -16,8 +16,8 @@
       <div class="controls">
         <label>시간제 <select id="format"><option value="24">24시간</option><option value="12">12시간</option></select></label>
         <label>시계 모양 <select id="face"><option value="digital">디지털</option><option value="analog">아날로그</option></select></label>
-        <button id="widget" type="button">바탕화면 위젯</button>
-        <a id="paired-open" href="?widgets=both">포스트잇과 함께 띄우기</a>
+        <a id="paired-open" href="?widgets=both">시계·포스트잇 함께 띄우기</a>
+        <button id="widget" type="button">시계만 띄우기</button>
       </div>
       <p id="widget-status" class="widget-status" role="status"></p>
       <div class="flip-clock" id="digital-clock" aria-hidden="true">
@@ -45,6 +45,11 @@
   </main>
   <template id="paired-views">
     <div class="widget-board">
+      <div class="widget-summary">
+        <p id="widget-count" role="status"></p>
+        <button type="button" id="widget-defaults" hidden>시계와 포스트잇 함께 추가</button>
+        <button type="button" id="widget-enlarge" hidden>창 키우기</button>
+      </div>
       <div class="widget-add">
         <label for="widget-choice">추가할 위젯</label>
         <select id="widget-choice"></select>
