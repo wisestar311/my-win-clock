@@ -6,15 +6,6 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const MAX_WIDGETS = 6;
 const MOBILE_BREAKPOINT = 760;
 const WIDGETS_STORAGE_KEY = "my-clock-widgets-v1";
-const LAYOUT_STORAGE_KEY = "my-clock-widget-layout";
-const MEMO_DATA_KEY = "mymemo_data_v1";
-
-const params = new URLSearchParams(window.location.search);
-const isPairedPage = params.get("widgets") === "both";
-const isCompactClock = params.get("widget") === "clock";
-const clockId = isCompactClock ? params.get("clock") : null;
-const isCustomCompactClock = Boolean(clockId && /^[\w-]{1,64}$/.test(clockId));
-const compactClockKey = isCustomCompactClock ? `my-clock-${clockId}` : "my-clock";
 
 const TIMEZONE_META = {
   local: { heading: "LOCAL TIME", short: "로컬" },
@@ -34,7 +25,6 @@ const RING_CIRC = {
   seconds: 2 * Math.PI * 86,
 };
 
-const clockWorkspace = document.getElementById("clock-workspace");
 const widgetsLayer = document.getElementById("widgets-layer");
 const widgetTemplate = document.getElementById("clock-widget-template");
 const addWidgetButton = document.getElementById("add-widget");
@@ -42,14 +32,6 @@ const arrangeWidgetsButton = document.getElementById("arrange-widgets");
 const allPipButton = document.getElementById("all-pip-widget");
 const widgetCountEl = document.getElementById("widget-count");
 const workspaceStatus = document.getElementById("workspace-status");
-const pairedLink = document.getElementById("paired-open");
-const pairedWorkspace = document.getElementById("paired-workspace");
-const pairedButton = document.getElementById("paired-float");
-const pairedStatus = document.getElementById("paired-status");
-const pairedMount = document.getElementById("paired-mount");
-const pairedTemplate = document.getElementById("paired-views");
-const documentPiP = window.documentPictureInPicture;
-let openingPair = false;
 
 const canvas = document.createElement("canvas");
 canvas.width = 720;
@@ -67,219 +49,6 @@ let nextWidgetSeq = 1;
 let maxZ = 10;
 let activeWidgetId = null;
 let pipMode = null; // null | { type: "single", widgetId: string } | { type: "all" }
-
-function createUniqueId() {
-  if (window.crypto && typeof window.crypto.randomUUID === "function") {
-    return window.crypto.randomUUID();
-  }
-  return `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function loadWidgetLayout() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(LAYOUT_STORAGE_KEY));
-    if (Array.isArray(saved)) {
-      return saved.filter(
-        entry =>
-          entry &&
-          typeof entry.id === "string" &&
-          (["clock", "pinned"].includes(entry.type) ||
-            (typeof entry.type === "string" && entry.type.startsWith("note:")))
-      );
-    }
-  } catch (_) {}
-  return [
-    { id: "main-clock", type: "clock" },
-    { id: "pinned-notes", type: "pinned" },
-  ];
-}
-
-function availableNotes() {
-  // my-memo는 같은 GitHub Pages 출처에서 메모를 저장하고 ?widget=<id>로 개별 메모를 연다.
-  try {
-    const stored = JSON.parse(localStorage.getItem(MEMO_DATA_KEY));
-    return Object.values((stored && stored.notes) || {})
-      .filter(note => note && typeof note.id === "string" && !note.deleted)
-      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  } catch (_) {
-    return [];
-  }
-}
-
-function createPairedViews(doc, floatingWindow = null) {
-  const views = doc.importNode(pairedTemplate.content, true);
-  const grid = views.querySelector(".paired-views");
-  const choice = views.querySelector("#widget-choice");
-  const add = views.querySelector("#widget-add");
-  const count = views.querySelector('[data-role="paired-widget-count"]');
-  const defaults = views.querySelector('[data-role="widget-defaults"]');
-  const enlarge = views.querySelector('[data-role="widget-enlarge"]');
-  const empty = views.querySelector(".widget-empty");
-  let layout = loadWidgetLayout();
-
-  function missingDefaults() {
-    const types = new Set(layout.map(entry => entry.type));
-    const missing = [];
-    if (!types.has("clock")) missing.push("clock");
-    if (![...types].some(type => type === "pinned" || type.startsWith("note:"))) {
-      missing.push("pinned");
-    }
-    return missing;
-  }
-
-  function choices() {
-    const previous = choice.value;
-    const existing = new Set(layout.map(entry => entry.type));
-    const options = [
-      ["clock", "시계"],
-      ["pinned", "고정 포스트잇"],
-      ...availableNotes().map(note => [`note:${note.id}`, note.title || "제목 없는 포스트잇"]),
-    ];
-    choice.replaceChildren();
-    for (const [value, name] of options) {
-      if (value !== "clock" && existing.has(value)) continue;
-      const option = doc.createElement("option");
-      option.value = value;
-      option.textContent = name;
-      choice.append(option);
-    }
-    if ([...choice.options].some(option => option.value === previous)) {
-      choice.value = previous;
-    }
-    empty.hidden = layout.length > 0;
-    count.textContent = `위젯 ${layout.length}개`;
-    defaults.hidden = !missingDefaults().length;
-  }
-
-  function save() {
-    try {
-      localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(layout));
-    } catch (_) {}
-    choices();
-  }
-
-  function addPanel(entry) {
-    const isClock = entry.type === "clock";
-    const isFileProtocol = window.location.protocol === "file:";
-    const targetPath = isClock
-      ? (isFileProtocol ? "index.html" : "./")
-      : (isFileProtocol ? "../my-memo/index.html" : "../my-memo/");
-    const url = new URL(targetPath, window.location.href);
-    url.searchParams.set(
-      "widget",
-      isClock ? "clock" : entry.type === "pinned" ? "pinned" : entry.type.slice(5)
-    );
-    if (isClock && entry.id !== "main-clock") {
-      url.searchParams.set("clock", entry.id);
-    }
-    const name = isClock ? "시계" : entry.type === "pinned" ? "고정 포스트잇" : "포스트잇";
-    const panel = doc.createElement("section");
-    panel.className = "widget-panel";
-    const header = doc.createElement("div");
-    header.className = "widget-panel-header";
-    const label = doc.createElement("h2");
-    label.textContent = name;
-    const remove = doc.createElement("button");
-    remove.type = "button";
-    remove.textContent = "제거";
-    remove.setAttribute("aria-label", `${name} 위젯 제거`);
-    remove.addEventListener("click", () => {
-      layout = layout.filter(item => item.id !== entry.id);
-      panel.remove();
-      save();
-      add.focus();
-    });
-    header.append(label, remove);
-    const frame = doc.createElement("iframe");
-    frame.title = name;
-    frame.src = url.href;
-    panel.append(header, frame);
-    grid.append(panel);
-  }
-
-  function addType(type) {
-    const entry = { id: createUniqueId(), type };
-    layout.push(entry);
-    addPanel(entry);
-  }
-
-  for (const entry of layout) addPanel(entry);
-  choices();
-  choice.addEventListener("focus", choices);
-  choice.addEventListener("pointerdown", choices);
-  add.addEventListener("click", () => {
-    if (!choice.value) return;
-    addType(choice.value);
-    save();
-  });
-  defaults.addEventListener("click", () => {
-    for (const type of missingDefaults()) addType(type);
-    save();
-    add.focus();
-  });
-  if (floatingWindow && typeof floatingWindow.resizeTo === "function") {
-    enlarge.hidden = false;
-    enlarge.addEventListener("click", () => floatingWindow.resizeTo(600, 720));
-  }
-  return views;
-}
-
-async function openPairedWindow() {
-  if (!documentPiP) {
-    if (!isPairedPage && pairedLink) window.location.assign(pairedLink.href);
-    return;
-  }
-  if (documentPiP.window) {
-    documentPiP.window.focus();
-    return;
-  }
-  if (openingPair) return;
-  openingPair = true;
-  let pairedWindow;
-  try {
-    pairedWindow = await documentPiP.requestWindow({
-      width: 600,
-      height: 720,
-      preferInitialWindowPlacement: true,
-    });
-    const doc = pairedWindow.document;
-    doc.title = "시계와 포스트잇";
-    doc.documentElement.lang = "ko";
-    doc.body.className = "paired-window paired-floating";
-    const stylesheet = doc.createElement("link");
-    stylesheet.rel = "stylesheet";
-    stylesheet.href = new URL("style.css", document.baseURI).href;
-    doc.head.append(stylesheet);
-    doc.body.append(createPairedViews(doc, pairedWindow));
-    pairedWindow.addEventListener(
-      "pagehide",
-      () => {
-        if (isPairedPage) {
-          pairedMount.replaceChildren(createPairedViews(document));
-          pairedStatus.textContent = "";
-        } else {
-          workspaceStatus.textContent = "시계와 포스트잇 창이 닫혔습니다.";
-        }
-      },
-      { once: true }
-    );
-    if (isPairedPage) {
-      pairedMount.replaceChildren();
-      pairedStatus.textContent = "시계와 포스트잇을 항상 위에 띄웠습니다.";
-    } else {
-      workspaceStatus.textContent = "시계와 포스트잇을 함께 열었습니다.";
-    }
-  } catch (_) {
-    if (pairedWindow) pairedWindow.close();
-    if (isPairedPage) {
-      pairedStatus.textContent = "항상 위에 띄울 수 없어 이 화면에 함께 표시합니다.";
-    } else if (pairedLink) {
-      window.location.assign(pairedLink.href);
-    }
-  } finally {
-    openingPair = false;
-  }
-}
 
 function isMobileLayout() {
   return window.innerWidth <= MOBILE_BREAKPOINT;
@@ -460,64 +229,7 @@ function sanitizeConfig(raw) {
   return { face, format, size, timezone, compact, moved, x, y, z };
 }
 
-function loadCompactClockConfig() {
-  let primary = null;
-  try {
-    const saved = JSON.parse(localStorage.getItem(WIDGETS_STORAGE_KEY));
-    if (Array.isArray(saved) && saved.length > 0) {
-      primary = sanitizeConfig(saved[0]);
-    }
-  } catch (_) {}
-
-  const raw = {
-    face: primary ? primary.face : "digital",
-    format: primary ? primary.format : "24",
-    timezone: primary ? primary.timezone : "local",
-    size: 100,
-    compact: false,
-    moved: false,
-  };
-
-  try {
-    const savedFormat =
-      localStorage.getItem(`${compactClockKey}-format`) ||
-      localStorage.getItem("my-clock-format");
-    if (savedFormat === "12" || savedFormat === "24") raw.format = savedFormat;
-
-    const savedFace =
-      localStorage.getItem(`${compactClockKey}-face`) ||
-      localStorage.getItem("my-clock-face");
-    if (VALID_FACES.includes(savedFace)) raw.face = savedFace;
-
-    const savedTz =
-      localStorage.getItem(`${compactClockKey}-timezone`) ||
-      localStorage.getItem("my-clock-timezone");
-    if (savedTz && TIMEZONE_META[savedTz]) raw.timezone = savedTz;
-  } catch (_) {}
-
-  return sanitizeConfig(raw);
-}
-
-function saveCompactClockPreferences(w) {
-  if (!w) return;
-  try {
-    localStorage.setItem(`${compactClockKey}-format`, w.format);
-    localStorage.setItem(`${compactClockKey}-face`, w.face);
-    localStorage.setItem(`${compactClockKey}-timezone`, w.timezone);
-    if (!isCustomCompactClock) {
-      const saved = JSON.parse(localStorage.getItem(WIDGETS_STORAGE_KEY));
-      if (Array.isArray(saved) && saved.length > 0) {
-        saved[0] = { ...saved[0], face: w.face, format: w.format, timezone: w.timezone };
-        localStorage.setItem(WIDGETS_STORAGE_KEY, JSON.stringify(saved));
-      }
-    }
-  } catch (_) {}
-}
-
 function loadInitialConfigs() {
-  if (isCompactClock) {
-    return [loadCompactClockConfig()];
-  }
   try {
     const saved = JSON.parse(localStorage.getItem(WIDGETS_STORAGE_KEY));
     if (Array.isArray(saved) && saved.length > 0) {
@@ -531,8 +243,6 @@ function loadInitialConfigs() {
     legacy.format = localStorage.getItem("my-clock-format") === "12" ? "12" : "24";
     const savedFace = localStorage.getItem("my-clock-face");
     if (VALID_FACES.includes(savedFace)) legacy.face = savedFace;
-    const savedTz = localStorage.getItem("my-clock-timezone");
-    if (savedTz && TIMEZONE_META[savedTz]) legacy.timezone = savedTz;
     const savedSize = Number(localStorage.getItem("my-clock-size"));
     if (Number.isFinite(savedSize) && savedSize > 0) legacy.size = savedSize;
     const savedPos = JSON.parse(localStorage.getItem("my-clock-position"));
@@ -547,10 +257,6 @@ function loadInitialConfigs() {
 }
 
 function saveWidgets() {
-  if (isCompactClock) {
-    saveCompactClockPreferences(widgets[0]);
-    return;
-  }
   const payload = widgets.map(w => ({
     face: w.face,
     format: w.format,
@@ -564,16 +270,11 @@ function saveWidgets() {
   }));
   try {
     localStorage.setItem(WIDGETS_STORAGE_KEY, JSON.stringify(payload));
-    if (widgets[0]) {
-      localStorage.setItem("my-clock-format", widgets[0].format);
-      localStorage.setItem("my-clock-face", widgets[0].face);
-      localStorage.setItem("my-clock-timezone", widgets[0].timezone);
-    }
   } catch (_) {}
 }
 
 function updateLayerHeight() {
-  if (isCompactClock || isMobileLayout()) {
+  if (isMobileLayout()) {
     widgetsLayer.style.minHeight = "";
     return;
   }
@@ -627,10 +328,9 @@ function bringToFront(w, save = true) {
 }
 
 function moveWidgetTo(w, x, y, save = true) {
-  if (isCompactClock || isMobileLayout()) return;
+  if (isMobileLayout()) return;
   const maxX = Math.max(12, widgetsLayer.clientWidth - w.el.offsetWidth - 12);
-  const minCanvasHeight = Math.max(window.innerHeight * 2.5, widgets.length * 640);
-  const maxY = Math.max(8, minCanvasHeight - w.el.offsetHeight);
+  const maxY = Math.max(8, window.innerHeight * 2.5 - w.el.offsetHeight);
   const clampedX = Math.round(Math.max(12, Math.min(maxX, x)));
   const clampedY = Math.round(Math.max(8, Math.min(maxY, y)));
 
@@ -645,12 +345,12 @@ function moveWidgetTo(w, x, y, save = true) {
 }
 
 function setWidgetSize(w, value, save = true) {
-  const amount = isCompactClock ? 100 : Math.max(70, Math.min(150, Number(value) || 100));
+  const amount = Math.max(70, Math.min(150, Number(value) || 100));
   w.size = amount;
   w.els.sizeInput.value = String(amount);
   w.els.sizeValue.value = `${amount}%`;
   w.el.style.setProperty("--size", String(amount / 100));
-  if (w.moved && !isCompactClock && !isMobileLayout()) {
+  if (w.moved && !isMobileLayout()) {
     moveWidgetTo(w, w.x, w.y, false);
   } else {
     updateLayerHeight();
@@ -934,7 +634,7 @@ function createWidget(rawConfig, options = {}) {
   // 드래그 이동 (상단 손잡이)
   let drag = null;
   w.els.handle.addEventListener("pointerdown", event => {
-    if (event.button !== 0 || isCompactClock || isMobileLayout()) return;
+    if (event.button !== 0 || isMobileLayout()) return;
     if (event.target.closest("button")) return;
     bringToFront(w, false);
     const rect = card.getBoundingClientRect();
@@ -966,7 +666,7 @@ function createWidget(rawConfig, options = {}) {
   w.els.handle.addEventListener("pointercancel", endDrag);
 
   w.els.handle.addEventListener("keydown", event => {
-    if (isCompactClock || isMobileLayout()) return;
+    if (isMobileLayout()) return;
     const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (!directions[event.key]) return;
     event.preventDefault();
@@ -1014,11 +714,7 @@ function removeWidget(widgetId) {
       pipMode = null;
     }
   } else if (pipMode && pipMode.type === "all" && widgets.length < 2) {
-    if (document.pictureInPictureElement === video) {
-      pipMode = { type: "single", widgetId: widgets[0].id };
-    } else {
-      pipMode = null;
-    }
+    pipMode = { type: "single", widgetId: widgets[0].id };
   }
 
   workspaceStatus.textContent = "";
@@ -1502,10 +1198,6 @@ async function openPiP(nextMode, statusTarget) {
     updatePipButtonsUI();
   } catch (_) {
     pipMode = null;
-    if (video.srcObject) {
-      video.srcObject.getTracks().forEach(track => track.stop());
-      video.srcObject = null;
-    }
     updatePipButtonsUI();
     statusTarget.textContent = "이 브라우저에서는 위젯을 열 수 없습니다. 데스크톱 Chrome 또는 Edge에서 다시 시도해 주세요.";
   }
@@ -1565,7 +1257,7 @@ video.addEventListener("leavepictureinpicture", () => {
 function updateAllClocks() {
   const now = new Date();
   widgets.forEach(w => updateSingleClock(w, now));
-  if (!isCompactClock && document.pictureInPictureElement === video && pipMode) {
+  if (document.pictureInPictureElement === video && pipMode) {
     try {
       drawPiP(now);
     } catch (_) {}
@@ -1574,94 +1266,35 @@ function updateAllClocks() {
 
 /* ===== 초기화 및 전역 이벤트 ===== */
 
-if (isPairedPage) {
-  document.body.classList.add("paired-window");
-  document.title = "시계와 포스트잇";
-  clockWorkspace.hidden = true;
-  pairedWorkspace.hidden = false;
-  pairedMount.append(createPairedViews(document));
-  pairedButton.hidden = !documentPiP || window.top !== window.self;
-  pairedButton.addEventListener("click", openPairedWindow);
-} else {
-  if (isCompactClock) {
-    document.body.classList.add("clock-compact");
-  } else {
-    addWidgetButton.addEventListener("click", addNewWidget);
-    arrangeWidgetsButton.addEventListener("click", () => arrangeWidgets(true));
-    allPipButton.addEventListener("click", toggleAllPiP);
+addWidgetButton.addEventListener("click", addNewWidget);
+arrangeWidgetsButton.addEventListener("click", () => arrangeWidgets(true));
+allPipButton.addEventListener("click", toggleAllPiP);
 
-    if (documentPiP && window.top === window.self && pairedLink) {
-      pairedLink.addEventListener("click", event => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        openPairedWindow();
-      });
-    }
-  }
-
-  const initialConfigs = loadInitialConfigs();
-  initialConfigs.forEach(cfg => createWidget(cfg));
-  if (widgets.length > 0) {
-    activeWidgetId = widgets[widgets.length - 1].id;
-  }
-  syncWorkspaceUI();
-  if (!isCompactClock && !isMobileLayout() && widgets.length > 1 && widgets.filter(w => !w.moved).length > 1) {
-    arrangeWidgets(false);
-  }
-  updateAllClocks();
-  setInterval(updateAllClocks, 250);
-
-  window.addEventListener("storage", event => {
-    if (widgets.length === 0) return;
-    if (isCompactClock) {
-      const watchKeys = [
-        null,
-        `${compactClockKey}-format`,
-        `${compactClockKey}-face`,
-        `${compactClockKey}-timezone`,
-      ];
-      if (!isCustomCompactClock) watchKeys.push(WIDGETS_STORAGE_KEY);
-      if (!watchKeys.includes(event.key)) return;
-      const next = loadCompactClockConfig();
-      const target = widgets[0];
-      target.format = next.format;
-      target.face = next.face;
-      target.timezone = next.timezone;
-      applyWidgetPreferences(target, false);
-      return;
-    }
-
-    if (![null, "my-clock-format", "my-clock-face", "my-clock-timezone"].includes(event.key)) {
-      return;
-    }
-    const primary = widgets[0];
-    try {
-      const savedFormat = localStorage.getItem("my-clock-format");
-      if (savedFormat === "12" || savedFormat === "24") primary.format = savedFormat;
-      const savedFace = localStorage.getItem("my-clock-face");
-      if (VALID_FACES.includes(savedFace)) primary.face = savedFace;
-      const savedTz = localStorage.getItem("my-clock-timezone");
-      if (savedTz && TIMEZONE_META[savedTz]) primary.timezone = savedTz;
-    } catch (_) {}
-    applyWidgetPreferences(primary, false);
-  });
-
-  if (!isCompactClock) {
-    window.addEventListener("resize", () => {
-      if (isMobileLayout()) {
-        updateLayerHeight();
-        return;
-      }
-      if (widgets.length > 1 && widgets.filter(w => !w.moved).length > 1) {
-        arrangeWidgets(false);
-        return;
-      }
-      widgets.forEach(w => {
-        if (w.moved && Number.isFinite(w.x) && Number.isFinite(w.y)) {
-          moveWidgetTo(w, w.x, w.y, false);
-        }
-      });
-      updateLayerHeight();
-    });
-  }
+const initialConfigs = loadInitialConfigs();
+initialConfigs.forEach(cfg => createWidget(cfg));
+if (widgets.length > 0) {
+  activeWidgetId = widgets[widgets.length - 1].id;
 }
+syncWorkspaceUI();
+if (!isMobileLayout() && widgets.length > 1 && widgets.filter(w => !w.moved).length > 1) {
+  arrangeWidgets(false);
+}
+updateAllClocks();
+setInterval(updateAllClocks, 250);
+
+window.addEventListener("resize", () => {
+  if (isMobileLayout()) {
+    updateLayerHeight();
+    return;
+  }
+  if (widgets.length > 1 && widgets.filter(w => !w.moved).length > 1) {
+    arrangeWidgets(false);
+    return;
+  }
+  widgets.forEach(w => {
+    if (w.moved && Number.isFinite(w.x) && Number.isFinite(w.y)) {
+      moveWidgetTo(w, w.x, w.y, false);
+    }
+  });
+  updateLayerHeight();
+});
