@@ -1,9 +1,984 @@
-:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#e9edf5;background:#101a2c;font-synthesis:none}*{box-sizing:border-box}body{margin:0;min-height:100vh;overflow:hidden}.workspace{position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#253752 0%,#17253b 45%,#101a2c 100%)}.workspace:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:72px 72px;mask-image:linear-gradient(transparent,#000 40%,transparent);pointer-events:none}.intro{position:absolute;top:48px;left:6%}.eyebrow{font-size:10px;font-weight:700;letter-spacing:.2em;color:#97a9c3}.intro h1{font-size:23px;letter-spacing:-.04em;margin:10px 0 5px;font-weight:600}.intro p{margin:0;color:#93a2b7;font-size:13px}.clock-card{--size:1;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc(440px * var(--size)),calc(100vw - 32px));padding:clamp(16px,4vw,24px);border:1px solid #ffffff24;border-radius:22px;background:linear-gradient(145deg,#f9fafb,#e8ecf1);color:#1d2938;box-shadow:0 25px 75px #080f1e80,0 2px 6px #080f1e30;user-select:none}.clock-card.moved{transform:none}.card-top,.clock-heading,.card-bottom{display:flex;align-items:center;justify-content:space-between}.card-top{cursor:grab;touch-action:none;padding:2px 0 20px}.card-top:active{cursor:grabbing}.card-top:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #5578a0;outline-offset:4px}.brand{font-size:9px;font-weight:800;letter-spacing:.15em}.brand-dot,.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#d58968;margin-right:5px;vertical-align:middle}.drag-label{font-size:10px;color:#8994a2}.drag-label span{font-size:17px;vertical-align:middle;margin-right:3px}.clock-heading{font-size:9px;font-weight:800;letter-spacing:.15em;color:#9ba6b2;margin-bottom:12px}.live-dot{width:5px;height:5px}.flip-clock{display:flex;align-items:flex-start;gap:2%;container-type:inline-size}.flip-group{flex:1;min-width:0;text-align:center}.flip-tile{position:relative;display:grid;place-items:center;overflow:hidden;aspect-ratio:1.16;background:linear-gradient(#303b4b 0%,#222c3b 49.5%,#141e2c 50%,#202b3a 100%);border-radius:8px;color:#f8f6f1;box-shadow:0 5px 9px #18243630,inset 0 1px #ffffff20;font-size:clamp(28px,15cqw,96px);font-weight:650;letter-spacing:-.06em;font-variant-numeric:tabular-nums;line-height:1}.flip-tile:after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#090f1a99;box-shadow:0 1px #ffffff12}.flip-tile.flip span{animation:flip .32s ease-out}@keyframes flip{0%{transform:rotateX(-65deg);opacity:.5}100%{transform:rotateX(0);opacity:1}}.colon{font-size:clamp(22px,5cqw,38px);font-weight:700;color:#9ca8b4;line-height:2}.unit{display:block;margin-top:10px;font-size:9px;letter-spacing:.16em;font-weight:800;color:#a1abb6}.date{text-align:center;margin:20px 0;color:#82909e;font-size:12px}.card-bottom{gap:10px;border-top:1px solid #dbe1e7;padding-top:16px;color:#8996a5;font-size:10px}.card-bottom label{white-space:nowrap}.card-bottom output{color:#526579;font-weight:700;margin-left:3px}.card-bottom input{min-width:45px;flex:1;accent-color:#d58968}.card-bottom button{border:0;background:none;padding:5px 0;color:#718095;font:inherit;white-space:nowrap;cursor:pointer}.card-bottom button:hover{color:#253448}.footer-note{position:absolute;bottom:34px;left:6%;font-size:11px;letter-spacing:.04em;color:#8292a9}.footer-note span{display:inline-block;width:22px;height:1px;background:#8d9cb0;vertical-align:middle;margin-right:10px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:600px){.intro{top:28px;left:24px}.intro h1{font-size:19px}.footer-note{left:24px;bottom:22px}}@media(max-height:500px){.intro,.footer-note{display:none}.card-top{padding-bottom:10px}.date{margin:10px 0}.card-bottom{padding-top:10px}.clock-card{width:min(calc(370px * var(--size)),calc(100vw - 32px))}}@media(prefers-reduced-motion:reduce){.flip-tile.flip span{animation:none}}
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #e9edf5;
+  background: #101a2c;
+  font-synthesis: none;
+}
 
-.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}.controls label{display:flex;align-items:center;gap:5px;font-size:10px;color:#718095}.controls select,.controls button{border:1px solid #d5dde5;border-radius:7px;background:#fff;color:#34465a;font:inherit;padding:7px;cursor:pointer}.controls button{margin-left:auto;font-size:10px}.widget-status{margin:0 0 10px;color:#718095;font-size:11px}.widget-status:empty{display:none}[hidden]{display:none!important}.period{display:block;width:fit-content;margin:14px auto 0;padding:4px 12px;border-radius:999px;background:#293747;color:#f8f6f1;font-size:14px;font-weight:700;letter-spacing:.05em}.period:empty{display:none}.analog-clock{position:relative;width:min(55%,200px);aspect-ratio:1;margin:0 auto;border:6px solid #293747;border-radius:50%;background:#f9fafb;box-shadow:inset 0 0 0 1px #cdd5de,0 5px 12px #18243620}.analog-numbers span{position:absolute;font-size:12px;font-weight:700;color:#526579}.analog-numbers span:nth-child(1){top:8px;left:50%;transform:translateX(-50%)}.analog-numbers span:nth-child(2){right:10px;top:50%;transform:translateY(-50%)}.analog-numbers span:nth-child(3){bottom:8px;left:50%;transform:translateX(-50%)}.analog-numbers span:nth-child(4){left:10px;top:50%;transform:translateY(-50%)}.hand{position:absolute;bottom:50%;left:50%;transform-origin:50% 100%;border-radius:5px;background:#293747}.hour-hand{width:5px;height:25%;margin-left:-2.5px}.minute-hand{width:3px;height:35%;margin-left:-1.5px}.second-hand{width:2px;height:39%;margin-left:-1px;background:#d58968}.clock-pin{position:absolute;width:10px;height:10px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#d58968}@media(max-height:500px){.controls{margin-bottom:8px}.analog-clock{width:min(35%,140px)}}
-.analog-ticks{position:absolute;inset:5px;border-radius:50%;background:repeating-conic-gradient(from -1deg,#9aa8b6 0deg 2deg,transparent 2deg 30deg);mask:radial-gradient(transparent 0 91%,#000 92%);-webkit-mask:radial-gradient(transparent 0 91%,#000 92%)}
+* {
+  box-sizing: border-box;
+}
 
-.controls a,
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #101a2c;
+  overflow-x: hidden;
+}
+
+.workspace {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  background: radial-gradient(ellipse at 50% 42%, #253752 0%, #17253b 46%, #101a2c 100%);
+}
+
+.workspace:before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(#ffffff08 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff08 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: linear-gradient(transparent, #000 40%, transparent);
+  pointer-events: none;
+}
+
+.workspace-header {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 24px clamp(16px, 5vw, 56px) 10px;
+}
+
+.intro {
+  min-width: 0;
+}
+
+.eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #97a9c3;
+}
+
+.intro h1 {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+  margin: 8px 0 4px;
+  font-weight: 600;
+}
+
+.intro p {
+  margin: 0;
+  color: #93a2b7;
+  font-size: 13px;
+}
+
+.workspace-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.widget-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: #b8c7dc;
+  background: #ffffff10;
+  border: 1px solid #ffffff1c;
+  border-radius: 999px;
+  padding: 6px 11px;
+  letter-spacing: 0.02em;
+}
+
+.toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ffffff26;
+  border-radius: 10px;
+  background: #1b2b44cc;
+  color: #edf2fa;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 13px;
+  text-decoration: none;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.15s, border-color 0.15s, transform 0.12s, opacity 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.toolbar-btn-paired {
+  background: #273b5acc;
+  border-color: #6b88b480;
+  color: #f4f7fc;
+}
+
+.toolbar-btn-paired:hover {
+  background: #324b73;
+  border-color: #8ca8d4;
+}
+
+.toolbar-btn:hover:not(:disabled) {
+  background: #263a5a;
+  border-color: #ffffff44;
+}
+
+.toolbar-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.toolbar-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.toolbar-btn-primary {
+  background: #d58968;
+  border-color: #e29b7c;
+  color: #131c2b;
+  font-weight: 700;
+}
+
+.toolbar-btn-primary:hover:not(:disabled) {
+  background: #e19777;
+  border-color: #f0ae92;
+}
+
+.toolbar-btn.is-pip-active {
+  background: #38bdf8;
+  border-color: #7dd3fc;
+  color: #0d1828;
+  font-weight: 700;
+}
+
+.workspace-status {
+  position: relative;
+  z-index: 20;
+  margin: 0;
+  padding: 0 clamp(16px, 5vw, 56px) 4px;
+  color: #a9bdd6;
+  font-size: 12px;
+}
+
+.workspace-status:empty {
+  display: none;
+}
+
+.widgets-layer {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 520px;
+}
+
+.clock-card {
+  --size: 1;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(calc(440px * var(--size)), calc(100vw - 28px));
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  padding: clamp(14px, 3.4vw, 24px);
+  border: 1px solid #ffffff24;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #f9fafb, #e8ecf1);
+  color: #1d2938;
+  box-shadow: 0 25px 75px #080f1e80, 0 2px 6px #080f1e30;
+  user-select: none;
+  transition: box-shadow 0.18s;
+}
+
+body.multi-widget .clock-card.is-active {
+  box-shadow: 0 28px 80px #050b1899, 0 0 0 2px #d5896899;
+}
+
+.clock-card.moved {
+  transform: none;
+}
+
+.clock-card.is-compact .controls,
+.clock-card.is-compact .face-picker-wrap,
+.clock-card.is-compact .widget-status,
+.clock-card.is-compact .card-bottom {
+  display: none;
+}
+
+.clock-card.is-compact .card-top {
+  padding: 0 0 10px;
+}
+
+.clock-card.is-compact .date {
+  margin: 12px 0 0;
+}
+
+.card-top,
+.clock-heading,
+.card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-top {
+  cursor: grab;
+  touch-action: none;
+  padding: 2px 0 14px;
+  gap: 8px;
+}
+
+.card-top:active {
+  cursor: grabbing;
+}
+
+.card-top:focus-visible,
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #5578a0;
+  outline-offset: 3px;
+}
+
+.brand {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  white-space: nowrap;
+}
+
+.brand-dot,
+.live-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d58968;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.card-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drag-label {
+  font-size: 10px;
+  color: #8994a2;
+  white-space: nowrap;
+}
+
+.drag-label span {
+  font-size: 15px;
+  vertical-align: middle;
+  margin-right: 2px;
+}
+
+.card-action-btn {
+  border: 1px solid #d5dde5;
+  border-radius: 7px;
+  background: #ffffffc8;
+  color: #4f6277;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card-action-btn:hover {
+  background: #fff;
+  border-color: #9db0c4;
+  color: #1d2938;
+}
+
+.card-close-btn {
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px 7px 3px;
+  color: #7c8a99;
+}
+
+.card-close-btn:hover {
+  border-color: #d98272;
+  background: #fff3f0;
+  color: #b44332;
+}
+
+.clock-heading {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  color: #9ba6b2;
+  margin-bottom: 10px;
+}
+
+.live-dot {
+  width: 5px;
+  height: 5px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-bottom: 10px;
+  align-items: center;
+}
+
+.controls label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #637487;
+}
+
+.controls select,
+.controls button {
+  border: 1px solid #d5dde5;
+  border-radius: 8px;
+  background: #fff;
+  color: #34465a;
+  font: inherit;
+  font-size: 11px;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+
+.controls button {
+  margin-left: auto;
+  font-weight: 600;
+  padding: 5px 10px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.controls button:hover,
+.controls select:hover {
+  border-color: #a9b9ca;
+  background: #fcfdfe;
+}
+
+.controls button.is-pip-active {
+  background: #253448;
+  border-color: #253448;
+  color: #f8f6f1;
+}
+
+.face-picker-wrap {
+  container-type: inline-size;
+  margin-bottom: 16px;
+}
+
+.face-picker-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #7b8a9b;
+  margin-bottom: 6px;
+}
+
+.face-picker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.face-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border: 1px solid #d5dde5;
+  border-radius: 10px;
+  background: #ffffffc8;
+  color: #4d5f73;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s, border-color 0.16s, color 0.16s, box-shadow 0.16s, transform 0.12s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.face-option:hover {
+  background: #fff;
+  border-color: #9db0c4;
+  color: #253448;
+}
+
+.face-option:active {
+  transform: scale(0.97);
+}
+
+.face-option[aria-pressed="true"] {
+  background: #253448;
+  border-color: #253448;
+  color: #f8f6f1;
+  box-shadow: 0 4px 10px #1824362c;
+}
+
+.face-icon {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.flip-split {
+  stroke: #fff;
+}
+
+.face-option[aria-pressed="true"] .flip-split {
+  stroke: #253448;
+}
+
+@container (max-width: 340px) {
+  .face-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.widget-status {
+  margin: 0 0 10px;
+  color: #718095;
+  font-size: 11px;
+}
+
+.widget-status:empty {
+  display: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* 1. 플립 시계 (시·분은 크게, 초는 작게) */
+.flip-clock {
+  display: grid;
+  grid-template-columns: 1.48fr auto 1.48fr 0.88fr;
+  align-items: end;
+  column-gap: 2%;
+  container-type: inline-size;
+}
+
+.flip-group {
+  min-width: 0;
+  text-align: center;
+}
+
+.flip-group-seconds {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: clamp(3px, 1.4cqw, 8px);
+}
+
+.flip-group-seconds .unit {
+  grid-column: 2;
+}
+
+.flip-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 1.06;
+  background: linear-gradient(#303b4b 0%, #222c3b 49.5%, #141e2c 50%, #202b3a 100%);
+  border-radius: 10px;
+  color: #f8f6f1;
+  box-shadow: 0 6px 11px #18243634, inset 0 1px #ffffff22;
+  font-size: clamp(36px, 23cqw, 140px);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.flip-tile-seconds {
+  aspect-ratio: 1.04;
+  border-radius: 7px;
+  font-size: clamp(16px, 10cqw, 60px);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  color: #e3e8ef;
+  box-shadow: 0 4px 8px #18243628, inset 0 1px #ffffff1c;
+}
+
+.flip-tile:after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: #090f1a99;
+  box-shadow: 0 1px #ffffff12;
+}
+
+.flip-tile.flip span {
+  animation: flip 0.32s ease-out;
+}
+
+@keyframes flip {
+  0% {
+    transform: rotateX(-65deg);
+    opacity: 0.5;
+  }
+  100% {
+    transform: rotateX(0);
+    opacity: 1;
+  }
+}
+
+.colon {
+  font-weight: 700;
+  color: #9ca8b4;
+  line-height: 1;
+}
+
+.colon-main {
+  font-size: clamp(24px, 7.5cqw, 50px);
+  align-self: center;
+  margin-bottom: 20px;
+}
+
+.colon-seconds {
+  font-size: clamp(14px, 4.2cqw, 26px);
+  color: #aeb8c4;
+}
+
+.unit {
+  display: block;
+  margin-top: 10px;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  font-weight: 800;
+  color: #a1abb6;
+}
+
+/* 2~5. 다이얼형 시계 (원형, 스퀘어, 로마, 원형 링) */
+.dial-clock {
+  width: min(64%, calc(215px * var(--size)));
+  margin: 0 auto;
+}
+
+.clock-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 16px #18243624);
+}
+
+.analog-numerals {
+  font-size: 16px;
+  font-weight: 700;
+  fill: #44576b;
+}
+
+.roman-numerals {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+  font-weight: 700;
+  fill: #3a2c1e;
+}
+
+.radial-hm {
+  font-size: 32px;
+  font-weight: 700;
+  fill: #f8fafc;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.radial-sec {
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: #e58c68;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+.radial-legend {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #6b7b8c;
+}
+
+.radial-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.radial-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dot-h {
+  background: #5eead4;
+}
+
+.dot-m {
+  background: #60a5fa;
+}
+
+.dot-s {
+  background: #e58c68;
+}
+
+/* 6. 네온 디지털 시계 (시·분은 크게, 초는 작게) */
+.neon-clock {
+  container-type: inline-size;
+}
+
+.neon-screen {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(16px, 5.5cqw, 28px) clamp(12px, 4cqw, 20px) clamp(12px, 4cqw, 18px);
+  border: 1px solid #263a57;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #0b1220 0%, #121e33 100%);
+  box-shadow: inset 0 1px #ffffff14, 0 10px 24px #080f1e40;
+}
+
+.neon-screen:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, #ffffff06 3px 4px);
+  pointer-events: none;
+}
+
+.neon-digits {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: clamp(2px, 1.4cqw, 8px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.neon-part {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #7ef4ff;
+  text-shadow: 0 0 10px #38d9f599, 0 0 24px #0ea5e955;
+}
+
+.neon-main {
+  font-size: clamp(36px, 21.5cqw, 118px);
+}
+
+.neon-seconds {
+  font-size: clamp(18px, 10cqw, 56px);
+  color: #ff9482;
+  text-shadow: 0 0 10px #f9735b99, 0 0 20px #ea580c55;
+}
+
+.neon-colon {
+  font-weight: 700;
+  color: #67e8f9cc;
+  text-shadow: 0 0 10px #38d9f580;
+  animation: neonPulse 1s ease-in-out infinite;
+}
+
+.neon-colon-main {
+  font-size: clamp(28px, 16cqw, 88px);
+}
+
+.neon-colon-seconds {
+  font-size: clamp(16px, 8.5cqw, 46px);
+  color: #ff9482cc;
+  text-shadow: 0 0 8px #f9735b77;
+}
+
+@keyframes neonPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+.neon-meta {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.45fr 1.45fr 0.78fr;
+  margin-top: 10px;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #728cab;
+}
+
+.neon-bar {
+  position: relative;
+  height: 4px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: #1b2c46;
+  overflow: hidden;
+}
+
+.neon-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #5eead4, #ff8c7a);
+  box-shadow: 0 0 8px #5eead499;
+}
+
+/* 공통 하단 요소 */
+.period {
+  display: block;
+  width: fit-content;
+  margin: 14px auto 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #293747;
+  color: #f8f6f1;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.period:empty {
+  display: none;
+}
+
+.date {
+  text-align: center;
+  margin: 16px 0;
+  color: #82909e;
+  font-size: 12px;
+}
+
+.card-bottom {
+  gap: 10px;
+  border-top: 1px solid #dbe1e7;
+  padding-top: 14px;
+  color: #8996a5;
+  font-size: 10px;
+}
+
+.card-bottom label {
+  white-space: nowrap;
+}
+
+.card-bottom output {
+  color: #526579;
+  font-weight: 700;
+  margin-left: 3px;
+}
+
+.card-bottom input {
+  min-width: 45px;
+  flex: 1;
+  accent-color: #d58968;
+}
+
+.card-bottom button {
+  border: 0;
+  background: none;
+  padding: 5px 0;
+  color: #718095;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.card-bottom button:hover {
+  color: #253448;
+}
+
+.footer-note {
+  position: relative;
+  z-index: 10;
+  padding: 14px clamp(16px, 5vw, 56px) 22px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: #8292a9;
+  pointer-events: none;
+}
+
+.footer-note span {
+  display: inline-block;
+  width: 22px;
+  height: 1px;
+  background: #8d9cb0;
+  vertical-align: middle;
+  margin-right: 10px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 모바일·좁은 화면 반응형 */
+@media (max-width: 760px) {
+  .workspace-header {
+    padding: 18px 16px 10px;
+    align-items: flex-start;
+  }
+
+  .intro h1 {
+    font-size: 19px;
+  }
+
+  .intro p {
+    font-size: 12px;
+  }
+
+  .workspace-toolbar {
+    width: 100%;
+  }
+
+  .widgets-layer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 12px 24px;
+    min-height: 0;
+  }
+
+  .clock-card {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    width: min(calc(440px * var(--size)), calc(100vw - 24px));
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .card-top {
+    cursor: default;
+    touch-action: auto;
+  }
+
+  .drag-label,
+  [data-role="reset"],
+  #arrange-widgets {
+    display: none;
+  }
+
+  .footer-note {
+    padding: 8px 16px 18px;
+  }
+
+  .face-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .face-option {
+    flex-direction: row;
+    gap: 5px;
+    padding: 7px 6px;
+    font-size: 11px;
+  }
+
+  .face-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+@media (max-height: 540px) and (min-width: 761px) {
+  .workspace-header {
+    padding: 10px 20px 6px;
+  }
+
+  .intro p,
+  .eyebrow,
+  .footer-note {
+    display: none;
+  }
+
+  .intro h1 {
+    font-size: 17px;
+    margin: 0;
+  }
+
+  .card-top {
+    padding-bottom: 8px;
+  }
+
+  .controls {
+    margin-bottom: 8px;
+  }
+
+  .face-picker-wrap {
+    margin-bottom: 10px;
+  }
+
+  .face-picker {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .dial-clock {
+    width: min(44%, 150px);
+  }
+
+  .date {
+    margin: 10px 0;
+  }
+
+  .card-bottom {
+    padding-top: 10px;
+  }
+
+  .clock-card {
+    width: min(calc(390px * var(--size)), calc(100vw - 24px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-tile.flip span,
+  .neon-colon {
+    animation: none;
+  }
+
+  .face-option,
+  .toolbar-btn,
+  .card-action-btn {
+    transition: none;
+  }
+}
+
+/* 시계·포스트잇 함께 띄우기 및 컴팩트 시계 위젯 */
 .paired-toolbar a,
 .paired-toolbar button,
 .widget-summary button,
@@ -21,23 +996,6 @@
   cursor: pointer;
 }
 
-.controls #paired-open {
-  border-color: #293747;
-  background: #293747;
-  color: #fff;
-  font-weight: 700;
-}
-
-.controls #widget {
-  margin-left: 0;
-}
-
-.controls a:focus-visible,
-.paired-toolbar a:focus-visible {
-  outline: 2px solid #5578a0;
-  outline-offset: 4px;
-}
-
 .clock-compact {
   overflow: auto;
 }
@@ -50,34 +1008,97 @@
   padding: 8px;
 }
 
-.clock-compact .clock-card {
-  position: static;
-  width: min(100%, 380px);
-  padding: 12px;
-  transform: none;
-}
-
-.clock-compact .intro,
+.clock-compact .workspace-header,
+.clock-compact .workspace-status,
+.clock-compact .footer-note,
 .clock-compact .card-top,
 .clock-compact .clock-heading,
 .clock-compact .card-bottom,
-.clock-compact .footer-note,
-.clock-compact #widget,
-.clock-compact #paired-open {
+.clock-compact .face-picker-label,
+.clock-compact [data-role="widget-pip"] {
   display: none;
+}
+
+.clock-compact .widgets-layer {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+}
+
+.clock-compact .clock-card {
+  position: static;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  width: min(100%, 380px);
+  max-height: none;
+  overflow: visible;
+  padding: 10px 12px;
+  border-radius: 16px;
 }
 
 .clock-compact .controls {
   justify-content: center;
+  margin-bottom: 6px;
+  gap: 6px;
+}
+
+.clock-compact .controls label {
+  font-size: 10px;
+}
+
+.clock-compact .controls select {
+  padding: 3px 6px;
+  font-size: 10px;
+}
+
+.clock-compact .face-picker-wrap {
   margin-bottom: 8px;
 }
 
-.clock-compact .analog-clock {
-  width: min(55%, 115px);
+.clock-compact .face-picker {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.clock-compact .face-option {
+  flex-direction: row;
+  padding: 4px 3px;
+  font-size: 10px;
+  border-radius: 7px;
+}
+
+.clock-compact .face-icon {
+  display: none;
+}
+
+@container (max-width: 280px) {
+  .clock-compact .face-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.clock-compact .dial-clock {
+  width: min(48%, 118px);
+}
+
+.clock-compact .radial-legend {
+  margin-top: 4px;
+  font-size: 10px;
+  gap: 10px;
+}
+
+.clock-compact .period {
+  margin-top: 8px;
+  padding: 2px 9px;
+  font-size: 11px;
 }
 
 .clock-compact .date {
   margin: 8px 0 0;
+  font-size: 11px;
 }
 
 .paired-window {
@@ -102,14 +1123,6 @@
   padding: 8px;
 }
 
-.widget-add {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
 .widget-summary {
   display: flex;
   flex-wrap: wrap;
@@ -121,6 +1134,14 @@
 .widget-summary p {
   margin: 0 auto 0 0;
   font-size: 12px;
+}
+
+.widget-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .widget-add label {
@@ -184,32 +1205,65 @@
   }
 }
 
-@media (max-width: 200px), (max-height: 160px) {
+@media (max-width: 240px), (max-height: 185px) {
   .clock-compact .clock-card {
     padding: 7px;
   }
 
   .clock-compact .flip-tile {
-    font-size: clamp(16px, 15cqw, 30px);
+    font-size: clamp(16px, 21cqw, 42px);
   }
 
-  .clock-compact .colon {
-    font-size: clamp(10px, 6cqw, 20px);
+  .clock-compact .flip-tile-seconds {
+    font-size: clamp(10px, 10cqw, 20px);
+  }
+
+  .clock-compact .colon-main {
+    font-size: clamp(12px, 6.5cqw, 24px);
+    margin-bottom: 0;
+  }
+
+  .clock-compact .colon-seconds {
+    font-size: clamp(9px, 4cqw, 14px);
+  }
+
+  .clock-compact .neon-screen {
+    padding: 10px 8px;
+  }
+
+  .clock-compact .neon-main {
+    font-size: clamp(16px, 20cqw, 40px);
+  }
+
+  .clock-compact .neon-seconds {
+    font-size: clamp(10px, 10cqw, 20px);
+  }
+
+  .clock-compact .neon-colon-main {
+    font-size: clamp(12px, 14cqw, 28px);
+  }
+
+  .clock-compact .neon-colon-seconds {
+    font-size: clamp(9px, 8cqw, 16px);
   }
 
   .clock-compact .controls,
+  .clock-compact .face-picker-wrap,
   .clock-compact .unit,
+  .clock-compact .radial-legend,
+  .clock-compact .neon-meta,
+  .clock-compact .neon-bar,
   .clock-compact .date {
     display: none;
   }
 
-  .clock-compact .analog-clock {
-    width: min(76%, 105px);
+  .clock-compact .dial-clock {
+    width: min(74%, 102px);
   }
 
   .clock-compact .period {
     margin-top: 5px;
     padding: 2px 6px;
-    font-size: 11px;
+    font-size: 10px;
   }
 }
