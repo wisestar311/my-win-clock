@@ -22,6 +22,10 @@ try { format.value = localStorage.getItem("my-clock-format") === "12" ? "12" : "
 function applyPreferences() {
   document.getElementById("digital-clock").hidden = face.value !== "digital";
   document.getElementById("analog-clock").hidden = face.value !== "analog";
+  if (card.classList.contains("moved")) {
+    const rect = card.getBoundingClientRect();
+    moveTo(rect.left, rect.top);
+  }
   try { localStorage.setItem("my-clock-format", format.value); localStorage.setItem("my-clock-face", face.value); } catch (_) {}
   updateClock();
 }
@@ -62,7 +66,7 @@ function updateClock() {
   const hour = format.value === "12" ? (now.getHours() % 12 || 12) : now.getHours();
   const suffix = format.value === "12" ? (now.getHours() < 12 ? "오전" : "오후") : "";
   period.textContent = suffix;
-  document.getElementById("hour-hand").style.transform = `rotate(${(now.getHours() % 12 + now.getMinutes() / 60) * 30}deg)`;
+  document.getElementById("hour-hand").style.transform = `rotate(${(now.getHours() % 12 + now.getMinutes() / 60 + now.getSeconds() / 3600) * 30}deg)`;
   document.getElementById("minute-hand").style.transform = `rotate(${(now.getMinutes() + now.getSeconds() / 60) * 6}deg)`;
   document.getElementById("second-hand").style.transform = `rotate(${now.getSeconds() * 6}deg)`;
   drawWidget(now, hour, suffix);
