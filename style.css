@@ -2,3 +2,149 @@
 
 .controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}.controls label{display:flex;align-items:center;gap:5px;font-size:10px;color:#718095}.controls select,.controls button{border:1px solid #d5dde5;border-radius:7px;background:#fff;color:#34465a;font:inherit;padding:7px;cursor:pointer}.controls button{margin-left:auto;font-size:10px}.widget-status{margin:0 0 10px;color:#718095;font-size:11px}.widget-status:empty{display:none}[hidden]{display:none!important}.period{text-align:center;color:#718095;font-size:11px;font-weight:700;margin:10px 0 0}.period:empty{display:none}.analog-clock{position:relative;width:min(55%,200px);aspect-ratio:1;margin:0 auto;border:6px solid #293747;border-radius:50%;background:#f9fafb;box-shadow:inset 0 0 0 1px #cdd5de,0 5px 12px #18243620}.analog-numbers span{position:absolute;font-size:12px;font-weight:700;color:#526579}.analog-numbers span:nth-child(1){top:8px;left:50%;transform:translateX(-50%)}.analog-numbers span:nth-child(2){right:10px;top:50%;transform:translateY(-50%)}.analog-numbers span:nth-child(3){bottom:8px;left:50%;transform:translateX(-50%)}.analog-numbers span:nth-child(4){left:10px;top:50%;transform:translateY(-50%)}.hand{position:absolute;bottom:50%;left:50%;transform-origin:50% 100%;border-radius:5px;background:#293747}.hour-hand{width:5px;height:25%;margin-left:-2.5px}.minute-hand{width:3px;height:35%;margin-left:-1.5px}.second-hand{width:2px;height:39%;margin-left:-1px;background:#d58968}.clock-pin{position:absolute;width:10px;height:10px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#d58968}@media(max-height:500px){.controls{margin-bottom:8px}.analog-clock{width:min(35%,140px)}}
 .analog-ticks{position:absolute;inset:5px;border-radius:50%;background:repeating-conic-gradient(from -1deg,#9aa8b6 0deg 2deg,transparent 2deg 30deg);mask:radial-gradient(transparent 0 91%,#000 92%);-webkit-mask:radial-gradient(transparent 0 91%,#000 92%)}
+
+.controls a,
+.paired-toolbar a,
+.paired-toolbar button,
+.widget-add button,
+.widget-add select,
+.widget-panel-header button {
+  border: 1px solid #d5dde5;
+  border-radius: 7px;
+  padding: 7px;
+  background: #fff;
+  color: #34465a;
+  font: inherit;
+  font-size: 11px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.controls a:focus-visible,
+.paired-toolbar a:focus-visible {
+  outline: 2px solid #5578a0;
+  outline-offset: 4px;
+}
+
+.clock-compact {
+  overflow: auto;
+}
+
+.clock-compact .workspace {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  overflow: visible;
+  padding: 8px;
+}
+
+.clock-compact .clock-card {
+  position: static;
+  width: min(100%, 380px);
+  padding: 12px;
+  transform: none;
+}
+
+.clock-compact .intro,
+.clock-compact .card-top,
+.clock-compact .clock-heading,
+.clock-compact .card-bottom,
+.clock-compact .footer-note,
+.clock-compact #widget,
+.clock-compact #paired-open {
+  display: none;
+}
+
+.clock-compact .controls {
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.clock-compact .analog-clock {
+  width: min(55%, 115px);
+}
+
+.clock-compact .date {
+  margin: 8px 0 0;
+}
+
+.paired-window {
+  overflow: auto;
+}
+
+.paired-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+}
+
+#paired-status {
+  padding: 8px;
+  color: #e9edf5;
+}
+
+.widget-board {
+  width: min(100%, 1000px);
+  margin-inline: auto;
+  padding: 8px;
+}
+
+.widget-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.widget-add label {
+  font-size: 12px;
+}
+
+.widget-add select {
+  flex: 1;
+  min-width: 115px;
+  max-width: 100%;
+}
+
+.widget-empty {
+  font-size: 13px;
+}
+
+.paired-views {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 8px;
+}
+
+.widget-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #ffffff38;
+  border-radius: 12px;
+  background: #17253b;
+}
+
+.widget-panel-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+}
+
+.widget-panel-header h2 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.widget-panel iframe {
+  display: block;
+  width: 100%;
+  height: 250px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  background: #101a2c;
+}

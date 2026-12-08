@@ -8,12 +8,18 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="workspace" aria-label="시계 작업 공간">
+  <main class="workspace" id="clock-workspace" aria-label="시계 작업 공간">
     <header class="intro"><span class="eyebrow">YOUR TIME, YOUR SPACE</span><h1>나의 플립시계</h1><p>지금 이 순간을 당신의 방식으로.</p></header>
     <section class="clock-card" id="clock" aria-label="이동 가능한 플립시계">
       <div class="card-top" id="drag-handle" tabindex="0" aria-label="시계 이동. 방향키로 위치를 조정할 수 있습니다."><span class="brand"><span class="brand-dot"></span> MY CLOCK</span><span class="drag-label"><span aria-hidden="true">⠿</span> 드래그하여 이동</span></div>
       <div class="clock-heading"><span>LOCAL TIME</span><span><span class="live-dot"></span> LIVE</span></div>
-      <div class="controls"><label>시간제 <select id="format"><option value="24">24시간</option><option value="12">12시간</option></select></label><label>시계 모양 <select id="face"><option value="digital">디지털</option><option value="analog">아날로그</option></select></label><button id="widget" type="button">바탕화면 위젯</button></div><p id="widget-status" class="widget-status" role="status"></p>
+      <div class="controls">
+        <label>시간제 <select id="format"><option value="24">24시간</option><option value="12">12시간</option></select></label>
+        <label>시계 모양 <select id="face"><option value="digital">디지털</option><option value="analog">아날로그</option></select></label>
+        <button id="widget" type="button">바탕화면 위젯</button>
+        <a id="paired-open" href="?widgets=both">포스트잇과 함께 띄우기</a>
+      </div>
+      <p id="widget-status" class="widget-status" role="status"></p>
       <div class="flip-clock" id="digital-clock" aria-hidden="true">
         <div class="flip-group"><div class="flip-tile" id="hours"><span>--</span></div><span class="unit">HOURS</span></div>
         <span class="colon">:</span>
@@ -29,6 +35,25 @@
     </section>
     <div class="footer-note"><span></span> 당신의 하루와 함께</div>
   </main>
+  <main id="paired-workspace" class="paired-workspace" aria-label="시계와 포스트잇" hidden>
+    <div class="paired-toolbar">
+      <a href="./">시계로 돌아가기</a>
+      <button type="button" id="paired-float" hidden>항상 위에 띄우기</button>
+    </div>
+    <p id="paired-status" class="widget-status" role="status"></p>
+    <div id="paired-mount"></div>
+  </main>
+  <template id="paired-views">
+    <div class="widget-board">
+      <div class="widget-add">
+        <label for="widget-choice">추가할 위젯</label>
+        <select id="widget-choice"></select>
+        <button type="button" id="widget-add">위젯 추가</button>
+      </div>
+      <p class="widget-empty" hidden>추가할 위젯을 골라 주세요.</p>
+      <div class="paired-views"></div>
+    </div>
+  </template>
   <script src="app.js"></script>
 </body>
 </html>
