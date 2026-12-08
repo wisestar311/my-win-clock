@@ -3,13 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>윈도우 바탕화면 시계</title>
+  <meta name="theme-color" content="#101a2c">
+  <title>나의 플립시계</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1>윈도우 바탕화면 시계</h1>
-    <p id="status">준비되었습니다. 앱에서 만들 웹앱을 설명하면 AI가 이 파일들을 채웁니다.</p>
+  <main class="workspace" aria-label="시계 작업 공간">
+    <header class="intro"><span class="eyebrow">YOUR TIME, YOUR SPACE</span><h1>나의 플립시계</h1><p>지금 이 순간을 당신의 방식으로.</p></header>
+    <section class="clock-card" id="clock" aria-label="이동 가능한 플립시계">
+      <div class="card-top" id="drag-handle" tabindex="0" aria-label="시계 이동. 방향키로 위치를 조정할 수 있습니다."><span class="brand"><span class="brand-dot"></span> MY CLOCK</span><span class="drag-label"><span aria-hidden="true">⠿</span> 드래그하여 이동</span></div>
+      <div class="clock-heading"><span>LOCAL TIME</span><span><span class="live-dot"></span> LIVE</span></div>
+      <div class="flip-clock" aria-hidden="true">
+        <div class="flip-group"><div class="flip-tile" id="hours"><span>--</span></div><span class="unit">HOURS</span></div>
+        <span class="colon">:</span>
+        <div class="flip-group"><div class="flip-tile" id="minutes"><span>--</span></div><span class="unit">MINUTES</span></div>
+        <span class="colon">:</span>
+        <div class="flip-group"><div class="flip-tile" id="seconds"><span>--</span></div><span class="unit">SECONDS</span></div>
+      </div>
+      <time id="accessible-time" class="sr-only"></time>
+      <p class="date" id="date">날짜를 불러오는 중</p>
+      <div class="card-bottom"><label for="size">시계 크기 <output id="size-value" for="size">100%</output></label><input id="size" type="range" min="70" max="150" step="5" value="100"><button id="reset" type="button">위치 초기화 <span aria-hidden="true">↗</span></button></div>
+    </section>
+    <div class="footer-note"><span></span> 당신의 하루와 함께</div>
   </main>
   <script src="app.js"></script>
 </body>
