@@ -32,6 +32,7 @@ function applyPreferences() {
 format.addEventListener("change", applyPreferences);
 face.addEventListener("change", applyPreferences);
 function drawWidget(now, hour, suffix) {
+  if (!ctx) return;
   ctx.fillStyle = "#17253b"; ctx.fillRect(0, 0, 640, 360);
   ctx.fillStyle = "#f8f6f1"; ctx.textAlign = "center";
   if (face.value === "analog") {
@@ -69,7 +70,6 @@ function updateClock() {
   document.getElementById("hour-hand").style.transform = `rotate(${(now.getHours() % 12 + now.getMinutes() / 60 + now.getSeconds() / 3600) * 30}deg)`;
   document.getElementById("minute-hand").style.transform = `rotate(${(now.getMinutes() + now.getSeconds() / 60) * 6}deg)`;
   document.getElementById("second-hand").style.transform = `rotate(${now.getSeconds() * 6}deg)`;
-  drawWidget(now, hour, suffix);
   [hour, now.getMinutes(), now.getSeconds()].forEach((value, i) => {
     const text = String(value).padStart(2, "0");
     const tile = tiles[i];
@@ -83,6 +83,7 @@ function updateClock() {
   accessibleTime.textContent = `${suffix} ${hour}시 ${now.getMinutes()}분 ${now.getSeconds()}초`;
   accessibleTime.dateTime = now.toISOString();
   date.textContent = new Intl.DateTimeFormat("ko-KR", {year:"numeric", month:"long", day:"numeric", weekday:"long"}).format(now);
+  drawWidget(now, hour, suffix);
 }
 applyPreferences();
 setInterval(updateClock, 250);
