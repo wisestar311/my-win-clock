@@ -32,6 +32,7 @@ function applyPreferences() {
 format.addEventListener("change", applyPreferences);
 face.addEventListener("change", applyPreferences);
 function drawWidget(now, hour, suffix) {
+  if (!ctx) return;
   ctx.fillStyle = "#17253b"; ctx.fillRect(0, 0, 640, 360);
   ctx.fillStyle = "#f8f6f1"; ctx.textAlign = "center";
   if (face.value === "analog") {
@@ -46,7 +47,7 @@ function drawWidget(now, hour, suffix) {
     if (suffix) { ctx.fillStyle="#f8f6f1"; ctx.font="20px sans-serif"; ctx.fillText(suffix,320,340); }
   } else {
     ctx.font = "bold 90px sans-serif";
-    ctx.fillText([hour, now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2,"0")).join(":"), 320, 190);
+    ctx.fillText([hour, now.getMinutes(), now.getSeconds()].map((n, i) => i === 0 && suffix ? String(n) : String(n).padStart(2,"0")).join(":"), 320, 190);
     if (suffix) { ctx.font = "24px sans-serif"; ctx.fillText(suffix, 320, 235); }
   }
 }
@@ -69,9 +70,9 @@ function updateClock() {
   document.getElementById("hour-hand").style.transform = `rotate(${(now.getHours() % 12 + now.getMinutes() / 60 + now.getSeconds() / 3600) * 30}deg)`;
   document.getElementById("minute-hand").style.transform = `rotate(${(now.getMinutes() + now.getSeconds() / 60) * 6}deg)`;
   document.getElementById("second-hand").style.transform = `rotate(${now.getSeconds() * 6}deg)`;
-  drawWidget(now, hour, suffix);
   [hour, now.getMinutes(), now.getSeconds()].forEach((value, i) => {
-    const text = String(value).padStart(2, "0");
+    // 12시간제의 시는 앞자리 0 없이(예: 9) 표시해 24시간제(09)와 구분한다.
+    const text = i === 0 && suffix ? String(value) : String(value).padStart(2, "0");
     const tile = tiles[i];
     if (tile.firstElementChild.textContent !== text) {
       tile.classList.remove("flip");
@@ -83,6 +84,8 @@ function updateClock() {
   accessibleTime.textContent = `${suffix} ${hour}시 ${now.getMinutes()}분 ${now.getSeconds()}초`;
   accessibleTime.dateTime = now.toISOString();
   date.textContent = new Intl.DateTimeFormat("ko-KR", {year:"numeric", month:"long", day:"numeric", weekday:"long"}).format(now);
+  // 위젯 그리기에 실패해도 화면 시계 갱신에는 영향이 없도록 분리한다.
+  try { drawWidget(now, hour, suffix); } catch (_) {}
 }
 applyPreferences();
 setInterval(updateClock, 250);
