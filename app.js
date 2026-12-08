@@ -48,13 +48,24 @@ function availableNotes() {
   } catch (_) { return []; }
 }
 
-function createPairedViews(doc) {
+function createPairedViews(doc, floatingWindow = null) {
   const views = doc.importNode(pairedTemplate.content, true);
   const grid = views.querySelector(".paired-views");
   const choice = views.querySelector("#widget-choice");
   const add = views.querySelector("#widget-add");
+  const count = views.querySelector("#widget-count");
+  const defaults = views.querySelector("#widget-defaults");
+  const enlarge = views.querySelector("#widget-enlarge");
   const empty = views.querySelector(".widget-empty");
   let layout = loadWidgetLayout();
+
+  function missingDefaults() {
+    const types = new Set(layout.map((entry) => entry.type));
+    const missing = [];
+    if (!types.has("clock")) missing.push("clock");
+    if (![...types].some((type) => type === "pinned" || type.startsWith("note:"))) missing.push("pinned");
+    return missing;
+  }
 
   function choices() {
     const previous = choice.value;
@@ -71,6 +82,8 @@ function createPairedViews(doc) {
     }
     if ([...choice.options].some((option) => option.value === previous)) choice.value = previous;
     empty.hidden = layout.length > 0;
+    count.textContent = `위젯 ${layout.length}개`;
+    defaults.hidden = !missingDefaults().length;
   }
 
   function save() {
@@ -108,17 +121,30 @@ function createPairedViews(doc) {
     grid.append(panel);
   }
 
+  function addType(type) {
+    const entry = { id: crypto.randomUUID(), type };
+    layout.push(entry);
+    addPanel(entry);
+  }
+
   for (const entry of layout) addPanel(entry);
   choices();
   choice.addEventListener("focus", choices);
   choice.addEventListener("pointerdown", choices);
   add.addEventListener("click", () => {
     if (!choice.value) return;
-    const entry = { id: crypto.randomUUID(), type: choice.value };
-    layout.push(entry);
-    addPanel(entry);
+    addType(choice.value);
     save();
   });
+  defaults.addEventListener("click", () => {
+    for (const type of missingDefaults()) addType(type);
+    save();
+    add.focus();
+  });
+  if (floatingWindow && typeof floatingWindow.resizeTo === "function") {
+    enlarge.hidden = false;
+    enlarge.addEventListener("click", () => floatingWindow.resizeTo(600, 720));
+  }
   return views;
 }
 
@@ -131,16 +157,18 @@ async function openPairedWindow() {
   openingPair = true;
   let pairedWindow;
   try {
-    pairedWindow = await documentPiP.requestWindow({ width: 500, height: 720 });
+    pairedWindow = await documentPiP.requestWindow({
+      width: 600, height: 720, preferInitialWindowPlacement: true,
+    });
     const doc = pairedWindow.document;
     doc.title = "시계와 포스트잇";
     doc.documentElement.lang = "ko";
-    doc.body.className = "paired-window";
+    doc.body.className = "paired-window paired-floating";
     const stylesheet = doc.createElement("link");
     stylesheet.rel = "stylesheet";
     stylesheet.href = new URL("style.css", document.baseURI).href;
     doc.head.append(stylesheet);
-    doc.body.append(createPairedViews(doc));
+    doc.body.append(createPairedViews(doc, pairedWindow));
     pairedWindow.addEventListener("pagehide", () => {
       if (isPairedPage) {
         pairedMount.replaceChildren(createPairedViews(document));
