@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="workspace" id="clock-workspace" aria-label="시계 작업 공간">
+  <main class="workspace" id="workspace" aria-label="시계 작업 공간">
     <header class="workspace-header">
       <div class="intro">
         <span class="eyebrow">YOUR TIME, YOUR SPACE</span>
@@ -20,7 +20,6 @@
         <span class="widget-count" id="widget-count" aria-live="polite">위젯 1 / 6</span>
         <button id="add-widget" class="toolbar-btn toolbar-btn-primary" type="button">+ 위젯 추가</button>
         <button id="arrange-widgets" class="toolbar-btn" type="button">자동 정렬</button>
-        <a id="paired-open" class="toolbar-btn toolbar-btn-paired" href="?widgets=both">시계·포스트잇 함께 띄우기</a>
         <button id="all-pip-widget" class="toolbar-btn" type="button" hidden>전체 바탕화면 위젯</button>
       </div>
     </header>
@@ -31,32 +30,6 @@
 
     <div class="footer-note"><span></span> 당신의 하루와 함께</div>
   </main>
-
-  <main id="paired-workspace" class="paired-workspace" aria-label="시계와 포스트잇" hidden>
-    <div class="paired-toolbar">
-      <a href="./">시계로 돌아가기</a>
-      <button type="button" id="paired-float" hidden>항상 위에 띄우기</button>
-    </div>
-    <p id="paired-status" class="widget-status" role="status"></p>
-    <div id="paired-mount"></div>
-  </main>
-
-  <template id="paired-views">
-    <div class="widget-board">
-      <div class="widget-summary">
-        <p data-role="paired-widget-count" role="status"></p>
-        <button type="button" data-role="widget-defaults" hidden>시계와 포스트잇 함께 추가</button>
-        <button type="button" data-role="widget-enlarge" hidden>창 키우기</button>
-      </div>
-      <div class="widget-add">
-        <label for="widget-choice">추가할 위젯</label>
-        <select id="widget-choice"></select>
-        <button type="button" id="widget-add">위젯 추가</button>
-      </div>
-      <p class="widget-empty" hidden>추가할 위젯을 골라 주세요.</p>
-      <div class="paired-views"></div>
-    </div>
-  </template>
 
   <template id="clock-widget-template">
     <section class="clock-card" aria-label="이동 가능한 시계 위젯">
