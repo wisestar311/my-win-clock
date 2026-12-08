@@ -8,6 +8,10 @@ const MOBILE_BREAKPOINT = 760;
 const WIDGETS_STORAGE_KEY = "my-clock-widgets-v1";
 const LAYOUT_STORAGE_KEY = "my-clock-widget-layout";
 const MEMO_DATA_KEY = "mymemo_data_v1";
+const DEFAULT_PAIRED_LAYOUT = [
+  { id: "main-clock", type: "clock" },
+  { id: "pinned-notes", type: "pinned" },
+];
 
 const params = new URLSearchParams(window.location.search);
 const isPairedPage = params.get("widgets") === "both";
@@ -23,8 +27,8 @@ const TIMEZONE_META = {
   "America/New_York": { heading: "뉴욕 · US EAST", short: "뉴욕" },
   "America/Los_Angeles": { heading: "LA · US WEST", short: "LA" },
   "Europe/London": { heading: "런던 · UK", short: "런던" },
-  "Europe/Paris": { heading: "파리 · CET", short: "파리" },
-  "Australia/Sydney": { heading: "시드니 · AEST", short: "시드니" },
+  "Europe/Paris": { heading: "파리", short: "파리" },
+  "Australia/Sydney": { heading: "시드니", short: "시드니" },
   UTC: { heading: "UTC · 협정세계시", short: "UTC" },
 };
 
@@ -75,7 +79,7 @@ function createUniqueId() {
   return `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function loadWidgetLayout() {
+function loadWidgetLayout(fallback = DEFAULT_PAIRED_LAYOUT) {
   try {
     const saved = JSON.parse(localStorage.getItem(LAYOUT_STORAGE_KEY));
     if (Array.isArray(saved)) {
@@ -88,10 +92,7 @@ function loadWidgetLayout() {
       );
     }
   } catch (_) {}
-  return [
-    { id: "main-clock", type: "clock" },
-    { id: "pinned-notes", type: "pinned" },
-  ];
+  return fallback;
 }
 
 function availableNotes() {
@@ -115,16 +116,13 @@ function createPairedViews(doc, floatingWindow = null) {
   const defaults = views.querySelector('[data-role="widget-defaults"]');
   const enlarge = views.querySelector('[data-role="widget-enlarge"]');
   const empty = views.querySelector(".widget-empty");
+  const panels = new Map();
   let layout = loadWidgetLayout();
 
-  function missingDefaults() {
-    const types = new Set(layout.map(entry => entry.type));
-    const missing = [];
-    if (!types.has("clock")) missing.push("clock");
-    if (![...types].some(type => type === "pinned" || type.startsWith("note:"))) {
-      missing.push("pinned");
-    }
-    return missing;
+  function missingDefaults(entries) {
+    return DEFAULT_PAIRED_LAYOUT.filter(({ type }) => !entries.some(entry =>
+      entry.type === type || (type === "pinned" && entry.type.startsWith("note:"))
+    ));
   }
 
   function choices() {
@@ -148,14 +146,36 @@ function createPairedViews(doc, floatingWindow = null) {
     }
     empty.hidden = layout.length > 0;
     count.textContent = `위젯 ${layout.length}개`;
-    defaults.hidden = !missingDefaults().length;
+    defaults.hidden = !missingDefaults(layout).length;
   }
 
-  function save() {
-    try {
-      localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(layout));
-    } catch (_) {}
+  function render() {
+    const ids = new Set(layout.map(entry => entry.id));
+    for (const [id, panel] of panels) {
+      if (ids.has(id)) continue;
+      panel.remove();
+      panels.delete(id);
+    }
+    for (const entry of layout) {
+      if (!panels.has(entry.id)) addPanel(entry);
+    }
     choices();
+  }
+
+  async function updateLayout(change) {
+    const update = () => {
+      layout = change(loadWidgetLayout(layout));
+      try {
+        localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(layout));
+      } catch (_) {}
+      render();
+    };
+
+    if (navigator.locks) {
+      await navigator.locks.request(LAYOUT_STORAGE_KEY, update);
+    } else {
+      update();
+    }
   }
 
   function addPanel(entry) {
@@ -175,6 +195,7 @@ function createPairedViews(doc, floatingWindow = null) {
     const name = isClock ? "시계" : entry.type === "pinned" ? "고정 포스트잇" : "포스트잇";
     const panel = doc.createElement("section");
     panel.className = "widget-panel";
+    panel.classList.toggle("widget-panel-clock", isClock);
     const header = doc.createElement("div");
     header.className = "widget-panel-header";
     const label = doc.createElement("h2");
@@ -183,10 +204,8 @@ function createPairedViews(doc, floatingWindow = null) {
     remove.type = "button";
     remove.textContent = "제거";
     remove.setAttribute("aria-label", `${name} 위젯 제거`);
-    remove.addEventListener("click", () => {
-      layout = layout.filter(item => item.id !== entry.id);
-      panel.remove();
-      save();
+    remove.addEventListener("click", async () => {
+      await updateLayout(latest => latest.filter(item => item.id !== entry.id));
       add.focus();
     });
     header.append(label, remove);
@@ -195,26 +214,26 @@ function createPairedViews(doc, floatingWindow = null) {
     frame.src = url.href;
     panel.append(header, frame);
     grid.append(panel);
+    panels.set(entry.id, panel);
   }
 
-  function addType(type) {
-    const entry = { id: createUniqueId(), type };
-    layout.push(entry);
-    addPanel(entry);
+  render();
+  function refreshChoices() {
+    layout = loadWidgetLayout(layout);
+    render();
   }
-
-  for (const entry of layout) addPanel(entry);
-  choices();
-  choice.addEventListener("focus", choices);
-  choice.addEventListener("pointerdown", choices);
+  choice.addEventListener("focus", refreshChoices);
+  choice.addEventListener("pointerdown", refreshChoices);
   add.addEventListener("click", () => {
-    if (!choice.value) return;
-    addType(choice.value);
-    save();
+    const type = choice.value;
+    if (!type) return;
+    updateLayout(latest => {
+      if (type !== "clock" && latest.some(entry => entry.type === type)) return latest;
+      return [...latest, { id: createUniqueId(), type }];
+    });
   });
-  defaults.addEventListener("click", () => {
-    for (const type of missingDefaults()) addType(type);
-    save();
+  defaults.addEventListener("click", async () => {
+    await updateLayout(latest => [...latest, ...missingDefaults(latest)]);
     add.focus();
   });
   if (floatingWindow && typeof floatingWindow.resizeTo === "function") {
@@ -629,10 +648,8 @@ function bringToFront(w, save = true) {
 function moveWidgetTo(w, x, y, save = true) {
   if (isCompactClock || isMobileLayout()) return;
   const maxX = Math.max(12, widgetsLayer.clientWidth - w.el.offsetWidth - 12);
-  const minCanvasHeight = Math.max(window.innerHeight * 2.5, widgets.length * 640);
-  const maxY = Math.max(8, minCanvasHeight - w.el.offsetHeight);
   const clampedX = Math.round(Math.max(12, Math.min(maxX, x)));
-  const clampedY = Math.round(Math.max(8, Math.min(maxY, y)));
+  const clampedY = Math.round(Math.max(8, y));
 
   w.moved = true;
   w.x = clampedX;
@@ -757,6 +774,59 @@ function arrangeWidgets(save = true) {
   if (save) saveWidgets();
 }
 
+function placeUnpositionedWidget(w) {
+  const placed = widgets.filter(other => other.moved);
+  const width = w.el.offsetWidth;
+  const height = w.el.offsetHeight;
+  const right = widgetsLayer.clientWidth - 12;
+  const xs = [...new Set([24, ...placed.map(other => other.x + other.el.offsetWidth + 24)])]
+    .filter(x => x + width <= right)
+    .sort((a, b) => a - b);
+  const ys = [...new Set([18, ...placed.map(other => other.y + other.el.offsetHeight + 24)])]
+    .sort((a, b) => a - b);
+
+  for (const y of ys) {
+    const x = xs.find(left => placed.every(other =>
+      left + width + 24 <= other.x || other.x + other.el.offsetWidth + 24 <= left ||
+      y + height + 24 <= other.y || other.y + other.el.offsetHeight + 24 <= y
+    ));
+    if (x !== undefined) {
+      moveWidgetTo(w, x, y, false);
+      return;
+    }
+  }
+  moveWidgetTo(w, 12, ys[ys.length - 1], false);
+}
+
+function restoreDesktopLayout() {
+  if (widgets.length > 1 && widgets.every(w => !w.moved)) {
+    arrangeWidgets(false);
+    return;
+  }
+
+  let adjusted = false;
+  for (const w of widgets) {
+    if (!w.moved) continue;
+    const savedX = w.x;
+    moveWidgetTo(w, savedX, w.y, false);
+    adjusted ||= w.x !== savedX;
+  }
+  if (adjusted && widgets.some((w, index) => w.moved && widgets.slice(index + 1).some(other =>
+    other.moved &&
+    w.x < other.x + other.el.offsetWidth && w.x + w.el.offsetWidth > other.x &&
+    w.y < other.y + other.el.offsetHeight && w.y + w.el.offsetHeight > other.y
+  ))) {
+    arrangeWidgets(false);
+    return;
+  }
+  if (widgets.length > 1) {
+    for (const w of widgets) {
+      if (!w.moved) placeUnpositionedWidget(w);
+    }
+  }
+  updateLayerHeight();
+}
+
 function createWidget(rawConfig, options = {}) {
   const config = sanitizeConfig(rawConfig);
   const id = `w-${nextWidgetSeq++}`;
@@ -808,7 +878,7 @@ function createWidget(rawConfig, options = {}) {
     size: config.size,
     timezone: config.timezone,
     compact: config.compact,
-    moved: config.moved,
+    moved: false,
     x: config.x,
     y: config.y,
     z: config.z,
@@ -985,10 +1055,7 @@ function createWidget(rawConfig, options = {}) {
   // 초기 상태 적용
   setWidgetSize(w, w.size, false);
   applyWidgetPreferences(w, false);
-  if (w.moved && !isMobileLayout()) {
-    moveWidgetTo(w, w.x, w.y, false);
-  }
-
+  w.moved = config.moved;
   if (options.focus) {
     bringToFront(w, false);
   }
@@ -1057,16 +1124,9 @@ function addNewWidget() {
     // 첫 번째 위젯이 중앙에 있을 때 두 번째 위젯을 추가하면 나란히 자동 배치한다.
     arrangeWidgets(false);
     bringToFront(created, false);
-  } else if (baseWidget) {
-    const baseRect = baseWidget.el.getBoundingClientRect();
-    const layerRect = widgetsLayer.getBoundingClientRect();
-    const baseX = baseRect.left - layerRect.left;
-    const baseY = baseRect.top - layerRect.top;
-    const maxX = Math.max(12, widgetsLayer.clientWidth - created.el.offsetWidth - 12);
-    let targetX = baseX + 40;
-    let targetY = baseY + 36;
-    if (targetX > maxX) targetX = 24 + ((widgets.length - 1) % 3) * 32;
-    moveWidgetTo(created, targetX, targetY, false);
+  } else {
+    restoreDesktopLayout();
+    created.el.scrollIntoView({ block: "nearest" });
   }
 
   saveWidgets();
@@ -1290,8 +1350,6 @@ function drawClockInVirtualSpace(w, now, badgeText) {
     ctx.scale(scale, scale);
     ctx.beginPath();
     ctx.arc(0, 0, 128, 0, Math.PI * 2);
-    ctx.fillStyle = "#162133";
-    ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = "#2c3e59";
     ctx.stroke();
@@ -1322,97 +1380,50 @@ function drawClockInVirtualSpace(w, now, badgeText) {
     });
 
     ctx.fillStyle = "#f8fafc";
-    ctx.font = "bold 42px sans-serif";
-    ctx.fillText(`${t.hourText}:${t.minText}`, 0, -7);
+    ctx.font = "bold 45px sans-serif";
+    ctx.fillText(`${t.hourText}:${t.minText}`, 0, -7, 132);
     ctx.fillStyle = "#e58c68";
     ctx.font = "bold 13px sans-serif";
     ctx.fillText(`${t.secText} SEC`, 0, 29);
     ctx.restore();
-  } else if (w.face === "neon") {
-    const boxY = hasTopBadge ? 64 : 58;
-    const boxH = 224;
-    drawRoundedRectPath(ctx, 36, boxY, 568, boxH, 22);
-    ctx.fillStyle = "#0b1220";
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "#263a57";
-    ctx.stroke();
+  } else {
+    const neon = w.face === "neon";
+    const mainFont = "bold 164px system-ui";
+    const secondsFont = "bold 76px system-ui";
+    const primary = `${t.hourText}:${t.minText}`;
+    const seconds = `:${t.secText}`;
+    const baseline = cy + 66;
+    const gap = 10;
 
-    const mainText = `${t.hourText}:${t.minText}`;
-    const secPart = `:${t.secText}`;
+    ctx.font = mainFont;
+    const mainWidth = ctx.measureText(primary).width;
+    ctx.font = secondsFont;
+    const secondsWidth = ctx.measureText(seconds).width;
+    const totalWidth = mainWidth + gap + secondsWidth;
+    const scale = Math.min(1, 616 / totalWidth);
 
-    ctx.font = "bold 116px sans-serif";
-    const mainWidth = ctx.measureText(mainText).width;
-    ctx.font = "bold 54px sans-serif";
-    const secWidth = ctx.measureText(secPart).width;
-    const totalWidth = mainWidth + 6 + secWidth;
-    const startX = cx - totalWidth / 2;
-
+    ctx.save();
+    ctx.translate(cx - totalWidth * scale / 2, baseline);
+    ctx.scale(scale, scale);
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    const baselineY = boxY + 138;
+    ctx.font = mainFont;
+    ctx.fillStyle = neon ? "#7ef4ff" : "#f8f6f1";
+    ctx.shadowColor = neon ? "#38d9f588" : "transparent";
+    ctx.shadowBlur = neon ? 14 : 0;
+    ctx.fillText(primary, 0, 0);
+    ctx.font = secondsFont;
+    ctx.fillStyle = neon ? "#ff9482" : "#b6c6da";
+    ctx.shadowColor = neon ? "#f9735b88" : "transparent";
+    ctx.fillText(seconds, mainWidth + gap, 0);
+    ctx.restore();
 
-    ctx.font = "bold 116px sans-serif";
-    ctx.fillStyle = "#7ef4ff";
-    ctx.shadowColor = "#38d9f5";
-    ctx.shadowBlur = 18;
-    ctx.fillText(mainText, startX, baselineY);
-
-    ctx.font = "bold 54px sans-serif";
-    ctx.fillStyle = "#ff9482";
-    ctx.shadowColor = "#f9735b";
-    ctx.shadowBlur = 14;
-    ctx.fillText(secPart, startX + mainWidth + 6, baselineY);
-
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.shadowBlur = 0;
-
-    const barY = boxY + 184;
-    drawRoundedRectPath(ctx, 74, barY, 492, 8, 4);
-    ctx.fillStyle = "#1b2c46";
-    ctx.fill();
-    const fillWidth = Math.max(8, (t.seconds / 60) * 492);
-    drawRoundedRectPath(ctx, 74, barY, fillWidth, 8, 4);
-    ctx.fillStyle = "#5eead4";
-    ctx.fill();
-  } else {
-    // 기본 플립 시계: 시·분 타일은 크게, 초 타일은 작게
-    const mainW = 194;
-    const mainH = 188;
-    const secW = 104;
-    const secH = 102;
-    const mainGap = 28;
-    const secGap = 20;
-    const totalW = mainW + mainGap + mainW + secGap + secW;
-    const startX = (640 - totalW) / 2;
-    const mainY = t.suffix ? (hasTopBadge ? 78 : 68) : (hasTopBadge ? 96 : 86);
-    const secY = mainY + mainH - secH;
-
-    const hourX = startX;
-    const minX = hourX + mainW + mainGap;
-    const secX = minX + mainW + secGap;
-
-    [
-      { x: hourX, y: mainY, w: mainW, h: mainH, text: t.hourText, font: "bold 110px sans-serif", r: 18 },
-      { x: minX, y: mainY, w: mainW, h: mainH, text: t.minText, font: "bold 110px sans-serif", r: 18 },
-      { x: secX, y: secY, w: secW, h: secH, text: t.secText, font: "bold 52px sans-serif", r: 12 },
-    ].forEach(tile => {
-      drawRoundedRectPath(ctx, tile.x, tile.y, tile.w, tile.h, tile.r);
-      ctx.fillStyle = "#222c3b";
-      ctx.fill();
-      ctx.fillStyle = "#f8f6f1";
-      ctx.font = tile.font;
-      ctx.fillText(tile.text, tile.x + tile.w / 2, tile.y + tile.h / 2 + 3);
-      ctx.fillStyle = "#090f1a99";
-      ctx.fillRect(tile.x, tile.y + tile.h / 2, tile.w, 2);
-    });
-
-    ctx.fillStyle = "#9ca8b4";
-    ctx.font = "bold 66px sans-serif";
-    ctx.fillText(":", hourX + mainW + mainGap / 2, mainY + mainH / 2 - 4);
-    ctx.font = "bold 36px sans-serif";
-    ctx.fillText(":", minX + mainW + secGap / 2, secY + secH / 2 - 3);
+    if (neon) {
+      ctx.fillStyle = "#263a57";
+      ctx.fillRect(16, baseline + 30, 608, 5);
+      ctx.fillStyle = "#5eead4";
+      ctx.fillRect(16, baseline + 30, (t.seconds / 60) * 608, 5);
+    }
   }
 
   if (t.suffix) {
@@ -1427,15 +1438,10 @@ function drawWidgetPanel(w, now, x, y, width, height, badgeText, framed) {
   ctx.save();
   if (framed) {
     drawRoundedRectPath(ctx, x, y, width, height, 14);
-    ctx.fillStyle = "#17253b";
-    ctx.fill();
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = "#314666";
     ctx.stroke();
     ctx.clip();
-  } else {
-    ctx.fillStyle = "#17253b";
-    ctx.fillRect(x, y, width, height);
   }
 
   const scale = Math.min(width / 640, height / 360);
@@ -1585,6 +1591,7 @@ if (isPairedPage) {
 } else {
   if (isCompactClock) {
     document.body.classList.add("clock-compact");
+    if (window.top !== window.self) document.documentElement.classList.add("clock-embedded");
   } else {
     addWidgetButton.addEventListener("click", addNewWidget);
     arrangeWidgetsButton.addEventListener("click", () => arrangeWidgets(true));
@@ -1605,8 +1612,8 @@ if (isPairedPage) {
     activeWidgetId = widgets[widgets.length - 1].id;
   }
   syncWorkspaceUI();
-  if (!isCompactClock && !isMobileLayout() && widgets.length > 1 && widgets.filter(w => !w.moved).length > 1) {
-    arrangeWidgets(false);
+  if (!isCompactClock && !isMobileLayout()) {
+    restoreDesktopLayout();
   }
   updateAllClocks();
   setInterval(updateAllClocks, 250);
@@ -1652,16 +1659,7 @@ if (isPairedPage) {
         updateLayerHeight();
         return;
       }
-      if (widgets.length > 1 && widgets.filter(w => !w.moved).length > 1) {
-        arrangeWidgets(false);
-        return;
-      }
-      widgets.forEach(w => {
-        if (w.moved && Number.isFinite(w.x) && Number.isFinite(w.y)) {
-          moveWidgetTo(w, w.x, w.y, false);
-        }
-      });
-      updateLayerHeight();
+      restoreDesktopLayout();
     });
   }
 }
