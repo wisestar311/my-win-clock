@@ -200,6 +200,38 @@ function createPairedViews(doc, floatingWindow = null) {
     header.className = "widget-panel-header";
     const label = doc.createElement("h2");
     label.textContent = name;
+    const actions = doc.createElement("div");
+    actions.className = "widget-panel-actions";
+    if (!floatingWindow && window.top === window.self) {
+      const open = doc.createElement("button");
+      let popup;
+      open.type = "button";
+      open.textContent = "별도 창";
+      open.setAttribute("aria-label", `${name} 위젯을 별도 창에 열기`);
+      open.addEventListener("click", () => {
+        if (popup && !popup.closed) {
+          pairedStatus.textContent = "";
+          popup.focus();
+          return;
+        }
+        const position = layout.findIndex(item => item.id === entry.id);
+        const left = window.screenX + 24 + (position % 3) * 430;
+        const top = window.screenY + 64 + Math.floor(position / 3) * 56;
+        // 사용자 클릭마다 브라우저 팝업을 하나 열어 각 위젯 창을 독립적으로 유지한다.
+        popup = window.open(
+          url.href,
+          `my-win-clock-widget-${entry.id}`,
+          `popup,width=410,height=${isClock ? 300 : 440},left=${left},top=${top}`
+        );
+        if (popup) {
+          pairedStatus.textContent = "";
+          popup.focus();
+        } else {
+          pairedStatus.textContent = "별도 창이 차단됐습니다. 주소창에서 이 사이트의 팝업을 허용한 뒤 다시 눌러 주세요.";
+        }
+      });
+      actions.append(open);
+    }
     const remove = doc.createElement("button");
     remove.type = "button";
     remove.textContent = "제거";
@@ -208,7 +240,8 @@ function createPairedViews(doc, floatingWindow = null) {
       await updateLayout(latest => latest.filter(item => item.id !== entry.id));
       add.focus();
     });
-    header.append(label, remove);
+    actions.append(remove);
+    header.append(label, actions);
     const frame = doc.createElement("iframe");
     frame.title = name;
     frame.src = url.href;

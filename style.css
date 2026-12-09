@@ -1170,6 +1170,13 @@ select:focus-visible {
   font-size: 13px;
 }
 
+.widget-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
 .widget-panel iframe {
   display: block;
   width: 100%;
