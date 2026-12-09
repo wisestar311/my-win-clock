@@ -65,6 +65,7 @@ video.playsInline = true;
 
 const timeFormatterCache = new Map();
 const dateFormatterCache = new Map();
+const widgetPopups = new Map();
 
 const widgets = [];
 let nextWidgetSeq = 1;
@@ -107,6 +108,43 @@ function availableNotes() {
   }
 }
 
+function getPairedWidgetUrl(entry) {
+  const isClock = entry.type === "clock";
+  const isFileProtocol = window.location.protocol === "file:";
+  const path = isClock
+    ? (isFileProtocol ? "index.html" : "./")
+    : (isFileProtocol ? "../my-memo/index.html" : "../my-memo/");
+  const url = new URL(path, window.location.href);
+  url.searchParams.set(
+    "widget",
+    isClock ? "clock" : entry.type === "pinned" ? "pinned" : entry.type.slice(5)
+  );
+  if (isClock && entry.id !== "main-clock") url.searchParams.set("clock", entry.id);
+  return url.href;
+}
+
+function openWidgetPopup(entry, position, status) {
+  let popup = widgetPopups.get(entry.id);
+  if (!popup || popup.closed) {
+    const left = window.screenX + 24 + (position % 3) * 430;
+    const top = window.screenY + 64 + Math.floor(position / 3) * 56;
+    const height = entry.type === "clock" ? 300 : 440;
+    // 사용자 클릭마다 팝업을 하나 열어 각 위젯 창을 독립적으로 유지한다.
+    popup = window.open(
+      getPairedWidgetUrl(entry),
+      `my-win-clock-widget-${entry.id}`,
+      `popup,width=410,height=${height},left=${left},top=${top}`
+    );
+    if (popup) widgetPopups.set(entry.id, popup);
+  }
+  if (popup) {
+    status.textContent = "";
+    popup.focus();
+  } else {
+    status.textContent = "별도 창이 차단됐습니다. 주소창에서 이 사이트의 팝업을 허용한 뒤 다시 눌러 주세요.";
+  }
+}
+
 function createPairedViews(doc, floatingWindow = null) {
   const views = doc.importNode(pairedTemplate.content, true);
   const grid = views.querySelector(".paired-views");
@@ -116,6 +154,7 @@ function createPairedViews(doc, floatingWindow = null) {
   const defaults = views.querySelector('[data-role="widget-defaults"]');
   const enlarge = views.querySelector('[data-role="widget-enlarge"]');
   const empty = views.querySelector(".widget-empty");
+  const launchStatus = views.querySelector('[data-role="paired-launch-status"]');
   const panels = new Map();
   let layout = loadWidgetLayout();
 
@@ -180,18 +219,6 @@ function createPairedViews(doc, floatingWindow = null) {
 
   function addPanel(entry) {
     const isClock = entry.type === "clock";
-    const isFileProtocol = window.location.protocol === "file:";
-    const targetPath = isClock
-      ? (isFileProtocol ? "index.html" : "./")
-      : (isFileProtocol ? "../my-memo/index.html" : "../my-memo/");
-    const url = new URL(targetPath, window.location.href);
-    url.searchParams.set(
-      "widget",
-      isClock ? "clock" : entry.type === "pinned" ? "pinned" : entry.type.slice(5)
-    );
-    if (isClock && entry.id !== "main-clock") {
-      url.searchParams.set("clock", entry.id);
-    }
     const name = isClock ? "시계" : entry.type === "pinned" ? "고정 포스트잇" : "포스트잇";
     const panel = doc.createElement("section");
     panel.className = "widget-panel";
@@ -202,36 +229,14 @@ function createPairedViews(doc, floatingWindow = null) {
     label.textContent = name;
     const actions = doc.createElement("div");
     actions.className = "widget-panel-actions";
-    if (!floatingWindow && window.top === window.self) {
-      const open = doc.createElement("button");
-      let popup;
-      open.type = "button";
-      open.textContent = "별도 창";
-      open.setAttribute("aria-label", `${name} 위젯을 별도 창에 열기`);
-      open.addEventListener("click", () => {
-        if (popup && !popup.closed) {
-          pairedStatus.textContent = "";
-          popup.focus();
-          return;
-        }
-        const position = layout.findIndex(item => item.id === entry.id);
-        const left = window.screenX + 24 + (position % 3) * 430;
-        const top = window.screenY + 64 + Math.floor(position / 3) * 56;
-        // 사용자 클릭마다 브라우저 팝업을 하나 열어 각 위젯 창을 독립적으로 유지한다.
-        popup = window.open(
-          url.href,
-          `my-win-clock-widget-${entry.id}`,
-          `popup,width=410,height=${isClock ? 300 : 440},left=${left},top=${top}`
-        );
-        if (popup) {
-          pairedStatus.textContent = "";
-          popup.focus();
-        } else {
-          pairedStatus.textContent = "별도 창이 차단됐습니다. 주소창에서 이 사이트의 팝업을 허용한 뒤 다시 눌러 주세요.";
-        }
-      });
-      actions.append(open);
-    }
+    const open = doc.createElement("button");
+    open.type = "button";
+    open.textContent = "별도 창";
+    open.setAttribute("aria-label", `${name} 위젯을 별도 창에 열기`);
+    open.addEventListener("click", () => {
+      const position = layout.findIndex(item => item.id === entry.id);
+      openWidgetPopup(entry, position, launchStatus);
+    });
     const remove = doc.createElement("button");
     remove.type = "button";
     remove.textContent = "제거";
@@ -240,11 +245,11 @@ function createPairedViews(doc, floatingWindow = null) {
       await updateLayout(latest => latest.filter(item => item.id !== entry.id));
       add.focus();
     });
-    actions.append(remove);
+    actions.append(open, remove);
     header.append(label, actions);
     const frame = doc.createElement("iframe");
     frame.title = name;
-    frame.src = url.href;
+    frame.src = getPairedWidgetUrl(entry);
     panel.append(header, frame);
     grid.append(panel);
     panels.set(entry.id, panel);
@@ -300,7 +305,7 @@ async function openPairedWindow() {
     doc.body.className = "paired-window paired-floating";
     const stylesheet = doc.createElement("link");
     stylesheet.rel = "stylesheet";
-    stylesheet.href = new URL("style.css", document.baseURI).href;
+    stylesheet.href = document.querySelector('link[rel="stylesheet"]').href;
     doc.head.append(stylesheet);
     doc.body.append(createPairedViews(doc, pairedWindow));
     pairedWindow.addEventListener(
@@ -1618,6 +1623,15 @@ if (isPairedPage) {
   document.title = "시계와 포스트잇";
   clockWorkspace.hidden = true;
   pairedWorkspace.hidden = false;
+  for (const [position, entry] of DEFAULT_PAIRED_LAYOUT.entries()) {
+    const link = pairedWorkspace.querySelector(`[data-launch-widget="${entry.id}"]`);
+    link.href = getPairedWidgetUrl(entry);
+    link.addEventListener("click", event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openWidgetPopup(entry, position, pairedStatus);
+    });
+  }
   pairedMount.append(createPairedViews(document));
   pairedButton.hidden = !documentPiP || window.top !== window.self;
   pairedButton.addEventListener("click", openPairedWindow);

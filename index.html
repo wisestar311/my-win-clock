@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101a2c">
   <title>나의 플립시계</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=separate-windows-2">
 </head>
 <body>
   <main class="workspace" id="clock-workspace" aria-label="시계 작업 공간">
@@ -34,6 +34,8 @@
 
   <main id="paired-workspace" class="paired-workspace" aria-label="시계와 포스트잇" hidden>
     <div class="paired-toolbar">
+      <a class="paired-launch" data-launch-widget="main-clock" href="?widget=clock" target="_blank" rel="noopener">시계 별도 창</a>
+      <a class="paired-launch" data-launch-widget="pinned-notes" href="../my-memo/?widget=pinned" target="_blank" rel="noopener">포스트잇 별도 창</a>
       <a href="./">시계로 돌아가기</a>
       <button type="button" id="paired-float" hidden>항상 위에 띄우기</button>
     </div>
@@ -54,6 +56,7 @@
         <button type="button" id="widget-add">위젯 추가</button>
       </div>
       <p class="widget-empty" hidden>추가할 위젯을 골라 주세요.</p>
+      <p class="widget-status" data-role="paired-launch-status" role="status"></p>
       <div class="paired-views"></div>
     </div>
   </template>
@@ -299,6 +302,6 @@
     </section>
   </template>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=separate-windows-2"></script>
 </body>
 </html>

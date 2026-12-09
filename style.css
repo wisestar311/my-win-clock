@@ -1092,9 +1092,16 @@ select:focus-visible {
 
 .paired-toolbar {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 8px;
+}
+
+.paired-toolbar .paired-launch {
+  background: #d58968;
+  border-color: #e29b7c;
+  color: #131c2b;
+  font-weight: 700;
 }
 
 #paired-status {
