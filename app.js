@@ -1618,20 +1618,23 @@ function updateAllClocks() {
 
 /* ===== 초기화 및 전역 이벤트 ===== */
 
+for (const [position, entry] of DEFAULT_PAIRED_LAYOUT.entries()) {
+  for (const link of document.querySelectorAll(`[data-launch-widget="${entry.id}"]`)) {
+    const status = isPairedPage ? pairedStatus : workspaceStatus;
+    link.href = getPairedWidgetUrl(entry);
+    link.addEventListener("click", event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openWidgetPopup(entry, position, status);
+    });
+  }
+}
+
 if (isPairedPage) {
   document.body.classList.add("paired-window");
   document.title = "시계와 포스트잇";
   clockWorkspace.hidden = true;
   pairedWorkspace.hidden = false;
-  for (const [position, entry] of DEFAULT_PAIRED_LAYOUT.entries()) {
-    const link = pairedWorkspace.querySelector(`[data-launch-widget="${entry.id}"]`);
-    link.href = getPairedWidgetUrl(entry);
-    link.addEventListener("click", event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      openWidgetPopup(entry, position, pairedStatus);
-    });
-  }
   pairedMount.append(createPairedViews(document));
   pairedButton.hidden = !documentPiP || window.top !== window.self;
   pairedButton.addEventListener("click", openPairedWindow);
