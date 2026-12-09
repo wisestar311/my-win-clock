@@ -999,7 +999,10 @@ select:focus-visible {
 .clock-compact .card-top,
 .clock-compact .clock-heading,
 .clock-compact .card-bottom,
-.clock-compact .face-picker-label,
+.clock-compact .unit,
+.clock-compact .radial-legend,
+.clock-compact .neon-meta,
+.clock-compact .neon-bar,
 .clock-compact [data-role="widget-pip"] {
   display: none;
 }
@@ -1020,8 +1023,54 @@ select:focus-visible {
   width: 100%;
   max-height: none;
   overflow: visible;
-  padding: 6px;
+  padding: 3px;
   border-radius: 16px;
+}
+
+.compact-settings {
+  position: fixed;
+  z-index: 1;
+  top: 4px;
+  right: 4px;
+  border-radius: 8px;
+  color: var(--widget-ink);
+}
+
+.compact-settings summary {
+  display: block;
+  list-style: none;
+  width: fit-content;
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 1px solid #ffffff30;
+  border-radius: 6px;
+  background: #101a2ccc;
+  font-size: 11px;
+  color: var(--widget-muted);
+  cursor: pointer;
+}
+
+.compact-settings summary::-webkit-details-marker {
+  display: none;
+}
+
+.compact-settings summary:hover,
+.compact-settings summary:focus-visible {
+  color: var(--widget-ink);
+}
+
+.compact-settings[open] {
+  width: min(300px, calc(100% - 8px));
+  max-height: calc(100dvh - 8px);
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid #425674;
+  background: #101a2c;
+  box-shadow: 0 6px 24px #050c1a80;
+}
+
+.compact-settings[open] summary {
+  margin-bottom: 8px;
 }
 
 .clock-compact .controls {
@@ -1066,19 +1115,37 @@ select:focus-visible {
 }
 
 .clock-compact .dial-clock {
-  width: min(48%, 118px);
+  width: min(76vw, 80dvh, 320px);
 }
 
-.clock-compact .radial-legend {
-  margin-top: 4px;
-  font-size: 10px;
-  gap: 10px;
+.clock-compact .flip-tile,
+.clock-compact .neon-main {
+  font-size: min(27cqw, 68dvh);
+}
+
+.clock-compact .flip-tile-seconds,
+.clock-compact .neon-seconds {
+  font-size: min(13cqw, 32dvh);
+}
+
+.clock-compact .colon-main {
+  height: min(27cqw, 68dvh);
+}
+
+.clock-compact .colon-main,
+.clock-compact .neon-colon-main {
+  font-size: min(14cqw, 34dvh);
+}
+
+.clock-compact .colon-seconds,
+.clock-compact .neon-colon-seconds {
+  font-size: min(7cqw, 17dvh);
 }
 
 .clock-compact .period {
-  margin-top: 8px;
-  padding: 2px 9px;
-  font-size: 11px;
+  margin: 2px auto 0;
+  padding: 0;
+  font-size: clamp(11px, 4vw, 20px);
 }
 
 .clock-compact .date {
@@ -1206,55 +1273,5 @@ select:focus-visible {
 
   .paired-floating .widget-panel iframe {
     height: clamp(110px, calc(100dvh - 112px), 250px);
-  }
-}
-
-@media (max-width: 240px), (max-height: 185px) {
-  .clock-compact .clock-card {
-    padding: 3px;
-  }
-
-  .clock-compact .flip-tile,
-  .clock-compact .neon-main {
-    font-size: min(27cqw, 56dvh);
-  }
-
-  .clock-compact .flip-tile-seconds,
-  .clock-compact .neon-seconds {
-    font-size: min(13cqw, 27dvh);
-  }
-
-  .clock-compact .colon-main {
-    height: min(27cqw, 56dvh);
-  }
-
-  .clock-compact .colon-main,
-  .clock-compact .neon-colon-main {
-    font-size: min(14cqw, 29dvh);
-  }
-
-  .clock-compact .colon-seconds,
-  .clock-compact .neon-colon-seconds {
-    font-size: min(7cqw, 15dvh);
-  }
-
-  .clock-compact .controls,
-  .clock-compact .face-picker-wrap,
-  .clock-compact .unit,
-  .clock-compact .radial-legend,
-  .clock-compact .neon-meta,
-  .clock-compact .neon-bar,
-  .clock-compact .date {
-    display: none;
-  }
-
-  .clock-compact .dial-clock {
-    width: min(74%, 102px);
-  }
-
-  .clock-compact .period {
-    margin-top: 5px;
-    padding: 2px 6px;
-    font-size: 10px;
   }
 }

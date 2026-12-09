@@ -1,0 +1,23 @@
+{
+  "id": "./?widget=clock",
+  "name": "나의 시계 위젯",
+  "short_name": "시계 위젯",
+  "lang": "ko",
+  "start_url": "./?widget=clock",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101a2c",
+  "theme_color": "#101a2c",
+  "icons": [
+    {
+      "src": "clock-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "clock-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

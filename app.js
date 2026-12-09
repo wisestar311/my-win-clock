@@ -971,12 +971,31 @@ function createWidget(rawConfig, options = {}) {
   };
 
   card.style.zIndex = String(w.z);
+  if (isCompactClock) {
+    const settings = document.createElement("details");
+    settings.className = "compact-settings";
+    const toggle = document.createElement("summary");
+    toggle.textContent = "설정";
+    settings.append(
+      toggle,
+      card.querySelector(".controls"),
+      card.querySelector(".face-picker-wrap"),
+      w.els.status,
+      w.els.date
+    );
+    card.append(settings);
+    settings.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !settings.open) return;
+      settings.open = false;
+      toggle.focus();
+    });
+  } else {
+    card.addEventListener("pointerdown", () => bringToFront(w, true));
+  }
   widgetsLayer.appendChild(card);
   widgets.push(w);
 
   // 이벤트 연결
-  card.addEventListener("pointerdown", () => bringToFront(w, true));
-
   w.els.formatSelect.addEventListener("change", () => {
     w.format = w.els.formatSelect.value === "12" ? "12" : "24";
     applyWidgetPreferences(w, true);
@@ -1641,6 +1660,7 @@ if (isPairedPage) {
 } else {
   if (isCompactClock) {
     document.body.classList.add("clock-compact");
+    document.title = "시계 위젯";
     if (window.top !== window.self) document.documentElement.classList.add("clock-embedded");
   } else {
     addWidgetButton.addEventListener("click", addNewWidget);
